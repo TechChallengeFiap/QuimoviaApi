@@ -6,6 +6,9 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // Imports com .js no cliente gerado: sem isso, o build dentro do Docker gera
+  // "./internal/class.ts" e a API quebra ao iniciar (ERR_MODULE_NOT_FOUND).
+  importFileExtension = "js"
 }
 
 datasource db {
