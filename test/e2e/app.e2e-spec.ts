@@ -58,8 +58,12 @@ describe('AppController (e2e)', () => {
 
     expect(document.security).toBeUndefined();
     expect(protectedOperations.sort()).toEqual([
+      'DELETE /administradores/{id}',
+      'DELETE /despachantes/{id}',
       'DELETE /operadores/{id}',
       'DELETE /users/{id}',
+      'GET /administradores',
+      'GET /despachantes',
       'GET /logs/chemical-products',
       'GET /logs/chemical-shipments',
       'GET /logs/inspections',
@@ -69,8 +73,11 @@ describe('AppController (e2e)', () => {
       'PATCH /users/{id}',
       'PATCH /users/{id}/role',
       'POST /auth/logout',
+      'POST /despachantes',
       'POST /operadores',
       'POST /users',
+      'PUT /administradores/{id}',
+      'PUT /despachantes/{id}',
       'PUT /operadores/{id}',
     ]);
   });

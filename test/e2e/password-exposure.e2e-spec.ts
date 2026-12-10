@@ -185,6 +185,53 @@ describe('hash da senha nas respostas (e2e)', () => {
       .expect(400);
   });
 
+  it('nenhuma rota de despachantes devolve o hash ou a senha', async () => {
+    const server = app.getHttpServer();
+    const despachante = {
+      nome: 'João Despachante',
+      email: 'joao.despachante@quimovia.com',
+      login: 'joao.despachante',
+      senha: SENHA,
+    };
+
+    const created = await asAdmin(request(server).post('/despachantes')).send(
+      despachante,
+    );
+    expect(created.status).toBe(201);
+    expectNoSecret(created.body);
+
+    const id = created.body.id as string;
+
+    expectNoSecret((await asAdmin(request(server).get('/despachantes'))).body);
+    expectNoSecret(
+      (await asAdmin(request(server).put(`/despachantes/${id}`)).send({
+        nome: 'João Pedro Despachante',
+      })).body,
+    );
+
+    const autenticacao = await request(server)
+      .post('/despachantes/autenticacao')
+      .send({ login: despachante.login, senha: despachante.senha })
+      .expect(200);
+    expectNoSecret(autenticacao.body);
+  });
+
+  it('nenhuma rota de administradores devolve o hash ou a senha', async () => {
+    const server = app.getHttpServer();
+    const list = await asAdmin(request(server).get('/administradores'));
+
+    expect(list.status).toBe(200);
+    expectNoSecret(list.body);
+
+    const id = list.body.items[0].id as string;
+
+    expectNoSecret(
+      (await asAdmin(request(server).put(`/administradores/${id}`)).send({
+        nome: 'Administrador Geral',
+      })).body,
+    );
+  });
+
   it('o usuário cadastrado sem login aparece com login nulo na resposta', async () => {
     const created = await asAdmin(
       request(app.getHttpServer()).post('/users'),

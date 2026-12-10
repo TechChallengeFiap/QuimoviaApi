@@ -143,6 +143,14 @@ Nenhuma resposta da API devolve o hash da senha: a entidade só o entrega ao rep
 - `PATCH /users/:id/role` — Troca o perfil de acesso do usuário (só o administrador).
 - `DELETE /users/:id` — Exclui o usuário logicamente (`isDeleted` e `deletedAt`): ele some das buscas e da listagem e perde o acesso, mas o registro é mantido. Cadastrar de novo o mesmo e-mail em `POST /users` reativa esse registro, com o mesmo id.
 
+## Administradores (`/administradores`)
+
+Rotas do edital da Fase 3, todas privativas do Administrador do Sistema (`401` sem token e `403` para os outros perfis). Não existe rota de cadastro: o primeiro administrador vem do seed e os demais saem de `PATCH /users/:id/role`.
+
+- `GET /administradores` — Lista paginada (`pagina`, `limite` de até 100), do cadastro mais recente para o mais antigo.
+- `PUT /administradores/:id` — Atualiza `nome`, `email` e `senha`, todos opcionais. O login não é alterável. Um usuário que não é administrador responde `404`.
+- `DELETE /administradores/:id` — Exclusão lógica, com as sessões encerradas. O **último administrador ativo não pode ser excluído** (`422`): sem ele ninguém conseguiria cadastrar usuários.
+
 ## Operadores (`/operadores`)
 
 Rotas do edital da Fase 3, com os campos de entrada em português (`nome`, `email`, `login`, `senha`). O cadastro, a alteração e a exclusão são privativos do Administrador do Sistema (`401` sem token e `403` para os outros perfis); a listagem exige qualquer sessão ativa e a autenticação é pública.
@@ -154,6 +162,16 @@ O perfil gravado é sempre `PORT_OPERATOR`, o valor canônico de Operador — ve
 - `PUT /operadores/:id` — Atualiza `nome`, `email` e `senha` (todos opcionais). O `login` não é alterável, por ser a credencial de acesso. Um usuário que não é operador responde `404`.
 - `DELETE /operadores/:id` — Exclui o operador logicamente, encerrando as sessões dele. O `login` continua reservado.
 - `POST /operadores/autenticacao` — Autentica com `{ login, senha }` e devolve `accessToken`, `tokenType`, `expiresAt` e `user`, como `POST /auth/login`. Credencial inválida responde `401`, com a mesma mensagem para login inexistente, senha errada e usuário de outro perfil; conta inativa ou bloqueada responde `403`. O logout continua em `POST /auth/logout`.
+
+## Despachantes (`/despachantes`)
+
+Rotas do edital da Fase 3. O despachante é o perfil somente leitura (`SHIPPER_DRIVER`). Cadastrar, alterar e excluir cabe ao Administrador do Sistema e aos Operadores (`401` sem token e `403` para os demais perfis); a listagem exige apenas sessão ativa, e a autenticação é pública.
+
+- `POST /despachantes` — `nome`, `email`, `login` e `senha`. O perfil gravado é sempre `SHIPPER_DRIVER`; login e e-mail são únicos, inclusive entre os excluídos (`409`).
+- `GET /despachantes` — Lista paginada (`pagina`, `limite` de até 100) com filtro por trecho do `login`. Inclui os embarcadores que se cadastraram sozinhos em `POST /users/shippers`, que aparecem com o login nulo.
+- `PUT /despachantes/:id` — Atualiza `nome`, `email` e `senha`, todos opcionais. O login não é alterável.
+- `DELETE /despachantes/:id` — Exclusão lógica, com as sessões encerradas.
+- `POST /despachantes/autenticacao` — Pública. Recebe `{ login, senha }` e devolve `accessToken`, `tokenType`, `expiresAt` e `user`, no mesmo formato de `POST /auth/login`. Login de outro perfil responde `401`, igual a um login inexistente.
 
 ## Auditoria (`/logs`)
 
