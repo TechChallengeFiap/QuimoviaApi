@@ -141,7 +141,51 @@ describe('hash da senha nas respostas (e2e)', () => {
     expectNoSecret(autenticacao.body);
   });
 
-  it('o usuário cadastrado pela API aparece com o login na resposta', async () => {
+  it('cadastra o usuário com o login enviado e o devolve na resposta', async () => {
+    const created = await asAdmin(
+      request(app.getHttpServer()).post('/users'),
+    ).send({
+      name: 'Bruno Gestor',
+      email: 'bruno.gestor@quimovia.com',
+      login: 'Bruno.Gestor',
+      password: SENHA,
+      role: UserRole.PORT_OPERATOR,
+    });
+
+    expect(created.status).toBe(201);
+    expect(created.body).toHaveProperty('login', 'bruno.gestor');
+    expectNoSecret(created.body);
+  });
+
+  it('recusa um login já usado por outro usuário com 409', async () => {
+    const server = app.getHttpServer();
+    const corpo = {
+      name: 'Bruno Gestor',
+      email: 'bruno.gestor@quimovia.com',
+      login: 'bruno.gestor',
+      password: SENHA,
+      role: UserRole.PORT_OPERATOR,
+    };
+
+    await asAdmin(request(server).post('/users')).send(corpo).expect(201);
+    await asAdmin(request(server).post('/users'))
+      .send({ ...corpo, email: 'outro.gestor@quimovia.com' })
+      .expect(409);
+  });
+
+  it('recusa um login com formato inválido com 400', async () => {
+    await asAdmin(request(app.getHttpServer()).post('/users'))
+      .send({
+        name: 'Bruno Gestor',
+        email: 'bruno.gestor@quimovia.com',
+        login: 'bruno gestor',
+        password: SENHA,
+        role: UserRole.PORT_OPERATOR,
+      })
+      .expect(400);
+  });
+
+  it('o usuário cadastrado sem login aparece com login nulo na resposta', async () => {
     const created = await asAdmin(
       request(app.getHttpServer()).post('/users'),
     ).send({
