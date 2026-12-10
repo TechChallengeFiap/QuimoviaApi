@@ -141,6 +141,18 @@ Cadastrar usuários internos, remover e trocar o perfil de usuários exige o tok
 - `PATCH /users/:id/role` — Troca o perfil de acesso do usuário (só o administrador).
 - `DELETE /users/:id` — Exclui o usuário logicamente (`isDeleted` e `deletedAt`): ele some das buscas e da listagem e perde o acesso, mas o registro é mantido. Cadastrar de novo o mesmo e-mail em `POST /users` reativa esse registro, com o mesmo id.
 
+## Operadores (`/operadores`)
+
+Rotas do edital da Fase 3, com os campos de entrada em português (`nome`, `email`, `login`, `senha`). O cadastro, a alteração e a exclusão são privativos do Administrador do Sistema (`401` sem token e `403` para os outros perfis); a listagem exige qualquer sessão ativa e a autenticação é pública.
+
+O perfil gravado é sempre `PORT_OPERATOR`, o valor canônico de Operador — ver [Perfis e permissões](./arquitetura/03-perfis-e-permissoes.md). A listagem também traz os operadores criados na Fase 2 com os perfis `TECHNICAL_MANAGER` e `OPERATIONS_MANAGER`.
+
+- `POST /operadores` — Cadastra um operador. O `login` e o `email` são únicos no sistema, inclusive entre os cadastros excluídos (`409`). O `login` aceita letras, números, ponto, hífen e sublinhado, de 3 a 60 caracteres.
+- `GET /operadores` — Lista os operadores, com `pagina`, `limite` (máximo 100) e filtro por trecho do `login`. A resposta traz `items`, `total`, `pagina` e `limite`.
+- `PUT /operadores/:id` — Atualiza `nome`, `email` e `senha` (todos opcionais). O `login` não é alterável, por ser a credencial de acesso. Um usuário que não é operador responde `404`.
+- `DELETE /operadores/:id` — Exclui o operador logicamente, encerrando as sessões dele. O `login` continua reservado.
+- `POST /operadores/autenticacao` — Autentica com `{ login, senha }` e devolve `accessToken`, `tokenType`, `expiresAt` e `user`, como `POST /auth/login`. Credencial inválida responde `401`, com a mesma mensagem para login inexistente, senha errada e usuário de outro perfil; conta inativa ou bloqueada responde `403`. O logout continua em `POST /auth/logout`.
+
 ## Auditoria (`/logs`)
 
 As consultas exigem uma sessão ativa com perfil `SYSTEM_ADMIN`:
