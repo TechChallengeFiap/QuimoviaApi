@@ -85,7 +85,7 @@ A entrega reúne:
 
 O backend é um **monólito modular**, orientado por **Domain-Driven Design (DDD)** e **Clean Architecture**. Os módulos em `src/modules/` organizam produtos, cargas, documentação, inspeções, usuários e auditoria. Cada contexto separa domínio, casos de uso, persistência e apresentação HTTP.
 
-O NestJS foi escolhido por oferecer módulos e injeção de dependências, além de integração com validação, Swagger e testes. As decisões e a estrutura de pastas estão documentadas em [Fundamentos e decisões](./docs/arquitetura/01-fundamentos-e-decisoes.md) e [Organização e aplicação](./docs/arquitetura/02-organizacao-e-aplicacao.md).
+O NestJS foi escolhido por oferecer módulos e injeção de dependências, além de integração com validação, Swagger e testes. As decisões e a estrutura de pastas estão documentadas em [Fundamentos e decisões](./docs/arquitetura/01-fundamentos-e-decisoes.md) e [Organização e aplicação](./docs/arquitetura/02-organizacao-e-aplicacao.md). O mapeamento dos perfis do edital para os perfis da API está em [Perfis e permissões](./docs/arquitetura/03-perfis-e-permissoes.md).
 
 ## 6. Tecnologias utilizadas
 
