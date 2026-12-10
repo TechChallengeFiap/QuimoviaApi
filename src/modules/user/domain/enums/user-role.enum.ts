@@ -32,3 +32,25 @@ export const DEFAULT_OPERATOR_ROLE = UserRole.PORT_OPERATOR;
 export function isOperatorRole(role: UserRole): boolean {
   return OPERATOR_ROLES.includes(role);
 }
+
+/**
+ * Perfis que respondem pelo "Despachante" do edital da Fase 3. Só o
+ * SHIPPER_DRIVER: o perfil de leitura já existia na Fase 2 com esse nome.
+ */
+export const DISPATCHER_ROLES: readonly UserRole[] = [UserRole.SHIPPER_DRIVER];
+
+/** Perfil gravado em um cadastro novo de Despachante. */
+export const DEFAULT_DISPATCHER_ROLE = UserRole.SHIPPER_DRIVER;
+
+export function isDispatcherRole(role: UserRole): boolean {
+  return DISPATCHER_ROLES.includes(role);
+}
+
+/**
+ * Quem pode cadastrar, alterar e excluir despachantes: o Administrador do
+ * Sistema e os Operadores, como pede o edital.
+ */
+export const DISPATCHER_MANAGER_ROLES: readonly UserRole[] = [
+  UserRole.SYSTEM_ADMIN,
+  ...OPERATOR_ROLES,
+];
