@@ -13,6 +13,7 @@ import {
 } from '../mocks/shipment-document.fixture.js';
 import type { ShipmentDocumentRepository } from '@/modules/document-compliance/domain/repositories/shipment-document.repository.js';
 import { disableDesignMetadata } from '../mocks/design-metadata.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 
 describe.each([false, true])(
   'Aplicação com design metadata: %s',
@@ -107,7 +108,7 @@ describe.each([false, true])(
       SwaggerModule.setup('api', app, () =>
         SwaggerModule.createDocument(app, config),
       );
-      await app.init();
+      await startTestApp(app);
       documents = app.get(SHIPMENT_DOCUMENT_REPOSITORY);
 
       const adminToken = await loginAsAdmin(app, app.get(USER_REPOSITORY));

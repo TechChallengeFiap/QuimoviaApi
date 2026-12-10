@@ -13,6 +13,7 @@ import { ChemicalProductRepositoryMock } from '../mocks/chemical-product-reposit
 import { ShipmentDocumentRepositoryMock } from '../mocks/shipment-document-repository.mock.js';
 import { UserModule } from '@/modules/user/user.module.js';
 import { USER_DIRECTORY } from '@/modules/user/public/index.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 import { UserDirectoryMock } from '../mocks/user-directory.mock.js';
 import { UserRepositoryMock } from '../mocks/user-repository.mock.js';
 import { disableDesignMetadata } from '../mocks/design-metadata.mock.js';
@@ -87,7 +88,7 @@ describe('Document CRUD without design metadata', () => {
       .useValue(new ShipmentDocumentRepositoryMock())
       .compile();
     app = moduleFixture.createNestApplication();
-    await app.init();
+    await startTestApp(app);
   });
 
   afterEach(async () => app?.close());

@@ -12,6 +12,7 @@ import { DomainExceptionFilter } from '@/shared/presentation/filters/domain-exce
 import { ShipmentDocumentRepositoryMock } from '../mocks/shipment-document-repository.mock.js';
 import { UserModule } from '@/modules/user/user.module.js';
 import { USER_DIRECTORY } from '@/modules/user/public/index.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 import { UserDirectoryMock } from '../mocks/user-directory.mock.js';
 import { User } from '@/modules/user/domain/entities/user.entity.js';
 import { UserRole } from '@/modules/user/domain/enums/user-role.enum.js';
@@ -76,7 +77,7 @@ describe('ShipmentDocumentsController (e2e)', () => {
       }),
     );
     app.useGlobalFilters(new DomainExceptionFilter(app.get(HttpAdapterHost)));
-    await app.init();
+    await startTestApp(app);
   });
 
   afterEach(async () => {

@@ -9,6 +9,7 @@ import { buildCorsOptions } from '@/shared/infrastructure/config/cors.config.js'
 import { PrismaService } from '@/shared/infrastructure/persistence/prisma/prisma.service.js';
 import { AuditLogRepositoryMock } from '../mocks/audit-log-repository.mock.js';
 import { TEST_AUTH_CONFIG } from '../mocks/auth-config.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 
 const FRONT_ORIGIN = 'http://localhost:3001';
 
@@ -36,7 +37,7 @@ describe('CORS (e2e)', () => {
     if (corsOptions) {
       nestApp.enableCors(corsOptions);
     }
-    await nestApp.init();
+    await startTestApp(nestApp);
     return nestApp;
   }
 
