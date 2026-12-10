@@ -126,7 +126,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Cadastra um novo usuário',
     description:
-      'Cria um usuário com a senha armazenada em hash. Quando o status não é informado, o usuário é criado como ACTIVE. Se o e-mail for de um usuário excluído, não é criado um novo registro: o cadastro excluído é reativado com os dados enviados, mantendo o mesmo id.',
+      'Cria um usuário com a senha armazenada em hash. Quando o status não é informado, o usuário é criado como ACTIVE. O login é opcional e único no sistema, inclusive entre os cadastros excluídos. Se o e-mail for de um usuário excluído, não é criado um novo registro: o cadastro excluído é reativado com os dados enviados, mantendo o mesmo id.',
   })
   @ApiBody({
     type: CreateUserDto,

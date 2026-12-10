@@ -134,7 +134,7 @@ describe('User', () => {
     });
 
     it('trata como não excluído o usuário restaurado sem a data de exclusão', () => {
-      const { deletedAt: _, ...properties } = createValidUser().toObject();
+      const { deletedAt: _, ...properties } = createValidUser().toPersistence();
 
       expect(User.restore(properties).isDeleted).toBe(false);
     });

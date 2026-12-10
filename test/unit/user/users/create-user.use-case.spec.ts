@@ -90,6 +90,58 @@ describe('CreateUserUseCase', () => {
     });
   });
 
+  describe('login', () => {
+    it('cadastra o usuário com o login normalizado', async () => {
+      const user = await useCase.execute({ ...input, login: '  Maria.Silva  ' });
+
+      expect(user.login).toBe('maria.silva');
+    });
+
+    it('deixa o login nulo quando ele não é informado', async () => {
+      expect((await useCase.execute(input)).login).toBeNull();
+    });
+
+    it('recusa um login já usado por outro usuário', async () => {
+      await useCase.execute({ ...input, login: 'maria.silva' });
+
+      await expect(
+        useCase.execute({
+          ...input,
+          email: 'outra@quimovia.com',
+          login: 'maria.silva',
+        }),
+      ).rejects.toBeInstanceOf(ConflictError);
+    });
+
+    it('recusa um login que ficou com um usuário excluído', async () => {
+      const user = await useCase.execute({ ...input, login: 'maria.silva' });
+      user.delete();
+      await users.update(user);
+
+      await expect(
+        useCase.execute({
+          ...input,
+          email: 'outra@quimovia.com',
+          login: 'maria.silva',
+        }),
+      ).rejects.toBeInstanceOf(ConflictError);
+    });
+
+    it('permite que o cadastro excluído seja reativado com o mesmo login', async () => {
+      const user = await useCase.execute({ ...input, login: 'maria.silva' });
+      user.delete();
+      await users.update(user);
+
+      const reactivated = await useCase.execute({
+        ...input,
+        login: 'maria.silva',
+      });
+
+      expect(reactivated.id).toBe(user.id);
+      expect(reactivated.isDeleted).toBe(false);
+    });
+  });
+
   it('registra o erro no log e o propaga quando a persistência falha', async () => {
     const failure = new Error('Falha de conexão com o banco');
     jest.spyOn(users, 'create').mockRejectedValueOnce(failure);

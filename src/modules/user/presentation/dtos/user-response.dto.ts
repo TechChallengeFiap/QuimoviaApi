@@ -32,6 +32,15 @@ export class UserResponseDto {
   email: string;
 
   @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Login de acesso; nulo para os usuários cadastrados antes das rotas do edital, que entram por e-mail',
+    example: 'maria.silva',
+  })
+  login: string | null;
+
+  @ApiProperty({
     enum: UserRole,
     enumName: 'UserRole',
     description: 'Perfil de acesso do usuário',
@@ -79,6 +88,7 @@ export class UserResponseDto {
       id: user.id,
       name: user.name,
       email: user.email,
+      login: user.login,
       role: user.role,
       status: user.status,
       lastLoginAt: user.lastLoginAt,
