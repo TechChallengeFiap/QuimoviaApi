@@ -143,6 +143,14 @@ Nenhuma resposta da API devolve o hash da senha: a entidade só o entrega ao rep
 - `PATCH /users/:id/role` — Troca o perfil de acesso do usuário (só o administrador).
 - `DELETE /users/:id` — Exclui o usuário logicamente (`isDeleted` e `deletedAt`): ele some das buscas e da listagem e perde o acesso, mas o registro é mantido. Cadastrar de novo o mesmo e-mail em `POST /users` reativa esse registro, com o mesmo id.
 
+## Administradores (`/administradores`)
+
+Rotas do edital da Fase 3, todas privativas do Administrador do Sistema (`401` sem token e `403` para os outros perfis). Não existe rota de cadastro: o primeiro administrador vem do seed e os demais saem de `PATCH /users/:id/role`.
+
+- `GET /administradores` — Lista paginada (`pagina`, `limite` de até 100), do cadastro mais recente para o mais antigo.
+- `PUT /administradores/:id` — Atualiza `nome`, `email` e `senha`, todos opcionais. O login não é alterável. Um usuário que não é administrador responde `404`.
+- `DELETE /administradores/:id` — Exclusão lógica, com as sessões encerradas. O **último administrador ativo não pode ser excluído** (`422`): sem ele ninguém conseguiria cadastrar usuários.
+
 ## Operadores (`/operadores`)
 
 Rotas do edital da Fase 3, com os campos de entrada em português (`nome`, `email`, `login`, `senha`). O cadastro, a alteração e a exclusão são privativos do Administrador do Sistema (`401` sem token e `403` para os outros perfis); a listagem exige qualquer sessão ativa e a autenticação é pública.

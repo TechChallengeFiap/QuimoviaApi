@@ -58,8 +58,10 @@ describe('AppController (e2e)', () => {
 
     expect(document.security).toBeUndefined();
     expect(protectedOperations.sort()).toEqual([
+      'DELETE /administradores/{id}',
       'DELETE /operadores/{id}',
       'DELETE /users/{id}',
+      'GET /administradores',
       'GET /logs/chemical-products',
       'GET /logs/chemical-shipments',
       'GET /logs/inspections',
@@ -71,6 +73,7 @@ describe('AppController (e2e)', () => {
       'POST /auth/logout',
       'POST /operadores',
       'POST /users',
+      'PUT /administradores/{id}',
       'PUT /operadores/{id}',
     ]);
   });
