@@ -89,6 +89,7 @@ model User {
   id                String             @id @default(uuid())
   name              String             @db.VarChar(120)
   email             String             @unique @db.VarChar(180)
+  login             String?            @unique @db.VarChar(60)
   passwordHash      String             @db.VarChar(255)
   role              UserRole
   status            UserStatus         @default(ACTIVE)

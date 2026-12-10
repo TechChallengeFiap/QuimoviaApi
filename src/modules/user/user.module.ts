@@ -1,4 +1,8 @@
 import { forwardRef, Module } from '@nestjs/common';
+import { CreateOperatorUseCase } from '@/modules/user/application/use-cases/operators/create-operator.use-case.js';
+import { DeleteOperatorUseCase } from '@/modules/user/application/use-cases/operators/delete-operator.use-case.js';
+import { ListOperatorsUseCase } from '@/modules/user/application/use-cases/operators/list-operators.use-case.js';
+import { UpdateOperatorUseCase } from '@/modules/user/application/use-cases/operators/update-operator.use-case.js';
 import { CreateUserUseCase } from '@/modules/user/application/use-cases/users/create-user.use-case.js';
 import { DeleteUserUseCase } from '@/modules/user/application/use-cases/users/delete-user.use-case.js';
 import { FindUserByIdUseCase } from '@/modules/user/application/use-cases/users/find-user-by-id.use-case.js';
@@ -13,6 +17,7 @@ import { ScryptPasswordHasher } from '@/modules/user/infrastructure/services/pas
 import { PrismaSessionRepository } from '@/modules/user/infrastructure/persistence/prisma/prisma-session.repository.js';
 import { PrismaUserRepository } from '@/modules/user/infrastructure/persistence/prisma/prisma-user.repository.js';
 import { AuthModule } from '@/modules/user/auth.module.js';
+import { OperatorsController } from '@/modules/user/presentation/controllers/operators.controller.js';
 import { UsersController } from '@/modules/user/presentation/controllers/users.controller.js';
 import { USER_DIRECTORY } from '@/modules/user/public/user-directory.contract.js';
 import { UserDirectoryService } from '@/modules/user/application/services/user-directory.service.js';
@@ -25,7 +30,7 @@ import { UserDirectoryService } from '@/modules/user/application/services/user-d
  */
 @Module({
   imports: [forwardRef(() => AuthModule)],
-  controllers: [UsersController],
+  controllers: [UsersController, OperatorsController],
   providers: [
     CreateUserUseCase,
     RegisterShipperUseCase,
@@ -34,6 +39,10 @@ import { UserDirectoryService } from '@/modules/user/application/services/user-d
     UpdateUserUseCase,
     ChangeUserRoleUseCase,
     DeleteUserUseCase,
+    CreateOperatorUseCase,
+    ListOperatorsUseCase,
+    UpdateOperatorUseCase,
+    DeleteOperatorUseCase,
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
     { provide: USER_DIRECTORY, useClass: UserDirectoryService },
     { provide: SESSION_REPOSITORY, useClass: PrismaSessionRepository },
