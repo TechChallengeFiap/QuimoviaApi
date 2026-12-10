@@ -127,19 +127,23 @@ Antes de iniciar, certifique-se de ter instalado em sua máquina:
 
 O projeto utiliza um arquivo `.env` para parametrizar credenciais, portas e conexão com o banco de dados. As configurações disponíveis são:
 
-| Variável                 | Descrição                                                                                                | Exemplo de configuração                                                                                    |
-| :----------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `MYSQL_ROOT_PASSWORD`    | Senha do usuário root do container MySQL                                                                 | `root_secret`                                                                                              |
-| `MYSQL_USER`             | Usuário da aplicação no banco                                                                            | `quimovia_user`                                                                                            |
-| `MYSQL_PASSWORD`         | Senha do usuário da aplicação                                                                            | `quimovia_pass`                                                                                            |
-| `MYSQL_DATABASE`         | Nome do banco de dados                                                                                   | `quimovia_db`                                                                                              |
-| `DATABASE_URL`           | URL de conexão utilizada pelo Prisma ORM                                                                 | `mysql://quimovia_user:quimovia_pass@localhost:3333/quimovia_db?allowPublicKeyRetrieval=true&useSSL=false` |
-| `PORT`                   | Porta HTTP da API (opcional, padrão `3000`)                                                              | `3000`                                                                                                     |
-| `JWT_SECRET`             | Segredo que assina os tokens de acesso; obrigatório, com ao menos 32 caracteres (a API não sobe sem ele) | gerado com `openssl rand -base64 48`                                                                       |
-| `JWT_EXPIRES_IN_SECONDS` | Duração das sessões e dos tokens, em segundos (opcional, padrão `3600`)                                  | `31536000` (1 ano) no ambiente local; `3600` em produção                                                   |
-| `ADMIN_NAME`             | Nome do administrador inicial criado pelo seed (opcional)                                                | `Administrador do Sistema`                                                                                 |
-| `ADMIN_EMAIL`            | E-mail do administrador inicial criado pelo seed                                                         | `admin@quimovia.com`                                                                                       |
-| `ADMIN_PASSWORD`         | Senha do administrador inicial, com ao menos 8 caracteres                                                | `Quimovia@2026` (padrão do `.env.example`; troque fora do ambiente local)                                  |
+| Variável                 | Descrição                                                                                                                                                                                                                                                        | Exemplo de configuração                                                                                    |
+| :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `MYSQL_ROOT_PASSWORD`    | Senha do usuário root do container MySQL                                                                                                                                                                                                                         | `root_secret`                                                                                              |
+| `MYSQL_USER`             | Usuário da aplicação no banco                                                                                                                                                                                                                                    | `quimovia_user`                                                                                            |
+| `MYSQL_PASSWORD`         | Senha do usuário da aplicação                                                                                                                                                                                                                                    | `quimovia_pass`                                                                                            |
+| `MYSQL_DATABASE`         | Nome do banco de dados                                                                                                                                                                                                                                           | `quimovia_db`                                                                                              |
+| `DATABASE_URL`           | URL de conexão utilizada pelo Prisma ORM                                                                                                                                                                                                                         | `mysql://quimovia_user:quimovia_pass@localhost:3333/quimovia_db?allowPublicKeyRetrieval=true&useSSL=false` |
+| `PORT`                   | Porta HTTP da API (opcional, padrão `3000`)                                                                                                                                                                                                                      | `3000`                                                                                                     |
+| `JWT_SECRET`             | Segredo que assina os tokens de acesso; obrigatório, com ao menos 32 caracteres (a API não sobe sem ele)                                                                                                                                                         | gerado com `openssl rand -base64 48`                                                                       |
+| `JWT_EXPIRES_IN_SECONDS` | Duração das sessões e dos tokens, em segundos (opcional, padrão `3600`)                                                                                                                                                                                          | `31536000` (1 ano) no ambiente local; `3600` em produção                                                   |
+| `CORS_ORIGINS`           | Origens do front autorizadas a chamar a API pelo navegador, separadas por vírgula, com endereço completo (`*` não é aceito). Sem a variável, o CORS fica desligado e o navegador bloqueia o front. No Docker Compose, o padrão é `http://localhost:<FRONT_PORT>` | `http://localhost:3001,https://app.quimovia.com`                                                           |
+| `FRONT_PORT`             | Porta do front no seu computador, só no Docker Compose com o front (opcional, padrão `3001`)                                                                                                                                                                     | `3001`                                                                                                     |
+| `FRONT_CONTEXT`          | Pasta do repositório QuimoviaFront, só no Docker Compose com o front (opcional, padrão `../QuimoviaFront`)                                                                                                                                                       | `../QuimoviaFront`                                                                                         |
+| `NEXT_PUBLIC_API_URL`    | Endereço da API visto pelo navegador, gravado no build do front, só no Docker Compose com o front (opcional, padrão `http://localhost:<PORT>`)                                                                                                                   | `http://localhost:3000`                                                                                    |
+| `ADMIN_NAME`             | Nome do administrador inicial criado pelo seed (opcional)                                                                                                                                                                                                        | `Administrador do Sistema`                                                                                 |
+| `ADMIN_EMAIL`            | E-mail do administrador inicial criado pelo seed                                                                                                                                                                                                                 | `admin@quimovia.com`                                                                                       |
+| `ADMIN_PASSWORD`         | Senha do administrador inicial, com ao menos 8 caracteres                                                                                                                                                                                                        | `Quimovia@2026` (padrão do `.env.example`; troque fora do ambiente local)                                  |
 
 ### 8.3. Execução com Docker ou ambiente local
 
@@ -180,6 +184,26 @@ Para acompanhar a inicialização, use `docker compose logs -f api`. Para parar 
 ```bash
 docker compose down
 ```
+
+#### Opção A+: banco, API e front com um único comando
+
+Clone o [QuimoviaFront](https://github.com/TechChallengeFiap/QuimoviaFront) ao lado desta pasta (ou aponte `FRONT_CONTEXT` para onde ele estiver) e, com o `.env` da API preenchido, execute:
+
+```bash
+docker compose --profile front up -d --build
+```
+
+| Serviço | Endereço                                  |
+| :------ | :---------------------------------------- |
+| Front   | http://localhost:3001                     |
+| API     | http://localhost:3000 (Swagger em `/api`) |
+| MySQL   | `localhost:3333`                          |
+
+Sem `--profile front`, o comando sobe apenas banco e API, como na Opção A. Para derrubar tudo: `docker compose --profile front down`.
+
+O front roda em outra origem (porta `3001`), por isso a API só aceita chamadas dele se o endereço estiver em `CORS_ORIGINS`; o Compose já faz isso por padrão. Se você mudar `PORT` ou `FRONT_PORT`, ajuste `CORS_ORIGINS` e `NEXT_PUBLIC_API_URL` para acompanhar e refaça o build (`--build`), pois o endereço da API é gravado no JavaScript do front durante o build.
+
+**Como o token trafega:** o login (`POST /auth/login`) devolve o `accessToken` no corpo da resposta e o front o envia em toda chamada protegida no cabeçalho `Authorization: Bearer <token>`. A API não usa cookies de sessão, então o CORS não habilita `credentials` e libera apenas os cabeçalhos `Content-Type` e `Authorization`.
 
 #### Opção B: banco no Docker e API local
 

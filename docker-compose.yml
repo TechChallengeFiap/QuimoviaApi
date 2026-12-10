@@ -39,9 +39,34 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-Administrador do Sistema}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@quimovia.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123@}
+      # Origens do front liberadas no CORS, separadas por vírgula. Por padrão,
+      # só o front deste compose (porta FRONT_PORT).
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONT_PORT:-3001}}
     depends_on:
       mysql:
         condition: service_healthy
+    networks:
+      - quimovia-net
+
+  # Front-end (Next.js) do repositório QuimoviaFront, clonado ao lado desta API.
+  # Fica no profile "front" para que `docker compose up` continue subindo só
+  # banco + API em quem não tem o front. Uso: docker compose --profile front up -d --build
+  front:
+    profiles:
+      - front
+    build:
+      context: ${FRONT_CONTEXT:-../QuimoviaFront}
+      args:
+        # Quem chama a API é o navegador do usuário, não o container do front.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${PORT:-3000}}
+        NEXT_PUBLIC_AUTH_MODE: ${NEXT_PUBLIC_AUTH_MODE:-legacy}
+    image: quimovia-front
+    container_name: quimovia-front
+    restart: unless-stopped
+    ports:
+      - "${FRONT_PORT:-3001}:3000"
+    depends_on:
+      - api
     networks:
       - quimovia-net
 

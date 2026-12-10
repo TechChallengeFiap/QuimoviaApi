@@ -3,6 +3,7 @@ import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { DomainExceptionFilter } from './shared/presentation/filters/domain-exception.filter.js';
+import { buildCorsOptions } from './shared/infrastructure/config/cors.config.js';
 import { buildSwaggerConfig } from './shared/infrastructure/config/swagger.config.js';
 
 async function bootstrap() {
@@ -25,6 +26,11 @@ async function bootstrap() {
   SwaggerModule.setup('api', app, documentFactory, {
     swaggerOptions: { persistAuthorization: true },
   });
+
+  const corsOptions = buildCorsOptions();
+  if (corsOptions) {
+    app.enableCors(corsOptions);
+  }
 
   await app.listen(process.env.PORT ?? 3000);
 }
