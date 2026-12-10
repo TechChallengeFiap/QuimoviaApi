@@ -26,6 +26,13 @@ export interface UserProperties {
   deletedAt?: Date | null;
 }
 
+/**
+ * O usuário sem o hash da senha: é esta a forma que pode sair do domínio para
+ * uma resposta da API. O hash só é exposto por `toPersistence()`, usado pelo
+ * repositório, para que nenhuma serialização acidental da entidade o carregue.
+ */
+export type PublicUserProperties = Omit<UserProperties, 'passwordHash'>;
+
 export interface CreateUserData {
   name: string;
   email: string;
@@ -251,13 +258,13 @@ export class User {
     this.markAsUpdated();
   }
 
-  toObject(): UserProperties {
+  /** Representação sem o hash da senha, segura para montar respostas. */
+  toObject(): PublicUserProperties {
     return {
       id: this.id,
       name: this.#name,
       email: this.#email,
       login: this.#login,
-      passwordHash: this.#passwordHash,
       role: this.#role,
       status: this.#status,
       lastLoginAt: this.#lastLoginAt,
@@ -265,6 +272,11 @@ export class User {
       updatedAt: this.#updatedAt,
       deletedAt: this.#deletedAt,
     };
+  }
+
+  /** Representação completa, com o hash, para gravação no banco. */
+  toPersistence(): UserProperties {
+    return { ...this.toObject(), passwordHash: this.#passwordHash };
   }
 
   private changeStatus(status: UserStatus): void {

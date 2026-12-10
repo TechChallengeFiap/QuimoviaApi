@@ -133,7 +133,9 @@ Os documentos do produto são gerenciados em `/chemical-products/:id/documents`,
 
 Cadastrar usuários internos, remover e trocar o perfil de usuários exige o token de um Administrador do Sistema (`401` sem token e `403` para os outros perfis). Na edição, o administrador altera qualquer usuário, e os demais perfis só os próprios dados, sem poder se bloquear. Os embarcadores (usuários externos) se cadastram sozinhos pela rota pública `POST /users/shippers`.
 
-- `POST /users` — Cadastra operador, fiscal ou responsável técnico com hash seguro de senha.
+Nenhuma resposta da API devolve o hash da senha: a entidade só o entrega ao repositório, por um método próprio de persistência. Todas as respostas trazem o campo `login`, nulo para os usuários cadastrados antes das rotas do edital.
+
+- `POST /users` — Cadastra operador, fiscal ou responsável técnico com hash seguro de senha. Aceita `login` opcional, único entre todos os usuários, inclusive os excluídos (`409` se já estiver em uso).
 - `POST /users/shippers` — Cadastro público do embarcador, sem token: o perfil é sempre `SHIPPER_DRIVER` e a conta já nasce ativa; enviar `role` ou `status` retorna `400`, e o e-mail de um usuário excluído retorna `409` (só o administrador reativa a conta).
 - `GET /users` — Lista usuários cadastrados com suporte a busca por e-mail, perfil e status.
 - `GET /users/:id` — Busca informações cadastrais do usuário.

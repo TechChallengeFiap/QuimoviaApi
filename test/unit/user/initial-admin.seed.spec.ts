@@ -24,8 +24,24 @@ describe('seed do administrador inicial', () => {
       ).toEqual({
         name: 'Ana Admin',
         email: 'admin@quimovia.com',
+        login: null,
         password: 'S3nhaForte!',
       });
+    });
+
+    it('normaliza o ADMIN_LOGIN e aceita a ausência dele', () => {
+      const comLogin = loadInitialAdminConfig({
+        ADMIN_EMAIL: 'admin@quimovia.com',
+        ADMIN_PASSWORD: 'S3nhaForte!',
+        ADMIN_LOGIN: '  Admin  ',
+      });
+      const semLogin = loadInitialAdminConfig({
+        ADMIN_EMAIL: 'admin@quimovia.com',
+        ADMIN_PASSWORD: 'S3nhaForte!',
+      });
+
+      expect(comLogin.login).toBe('admin');
+      expect(semLogin.login).toBeNull();
     });
 
     it('usa um nome padrão quando ADMIN_NAME não é informado', () => {
@@ -67,6 +83,7 @@ describe('seed do administrador inicial', () => {
     const config = {
       name: 'Ana Admin',
       email: 'Admin@Quimovia.com',
+      login: 'ana.admin',
       password: 'S3nhaForte!',
     };
 
@@ -111,6 +128,21 @@ describe('seed do administrador inicial', () => {
 
       expect(result).toEqual({ created: false, user: existing });
       expect(execute).not.toHaveBeenCalled();
+    });
+
+    it('grava o login do administrador quando ele foi informado', async () => {
+      const result = await seedInitialAdmin(users, createUserUseCase, config);
+
+      expect(result.user.login).toBe('ana.admin');
+    });
+
+    it('cria o administrador sem login quando a variável não foi definida', async () => {
+      const result = await seedInitialAdmin(users, createUserUseCase, {
+        ...config,
+        login: null,
+      });
+
+      expect(result.user.login).toBeNull();
     });
   });
 });

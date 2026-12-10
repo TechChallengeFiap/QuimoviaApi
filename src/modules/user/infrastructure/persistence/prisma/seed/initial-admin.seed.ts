@@ -12,6 +12,8 @@ export const MIN_ADMIN_PASSWORD_LENGTH = 8;
 export interface InitialAdminConfig {
   name: string;
   email: string;
+  /** Login do administrador; ausente, ele entra só por e-mail. */
+  login: string | null;
   password: string;
 }
 
@@ -42,6 +44,7 @@ export function loadInitialAdminConfig(
   return {
     name: env.ADMIN_NAME?.trim() || DEFAULT_ADMIN_NAME,
     email,
+    login: env.ADMIN_LOGIN?.trim().toLowerCase() || null,
     password,
   };
 }
@@ -69,6 +72,7 @@ export async function seedInitialAdmin(
   const user = await createUserUseCase.execute({
     name: config.name,
     email: config.email,
+    login: config.login,
     password: config.password,
     role: UserRole.SYSTEM_ADMIN,
     status: UserStatus.ACTIVE,
