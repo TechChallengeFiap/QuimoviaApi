@@ -13,6 +13,7 @@ import { loginAsAdmin } from '../mocks/admin-session.mock.js';
 import { TEST_AUTH_CONFIG } from '../mocks/auth-config.mock.js';
 import { PasswordHasherMock } from '../mocks/password-hasher.mock.js';
 import { SessionRepositoryMock } from '../mocks/session-repository.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 import { UserRepositoryMock } from '../mocks/user-repository.mock.js';
 
 const OPERATOR = {
@@ -52,7 +53,7 @@ describe('OperatorsController (e2e)', () => {
       }),
     );
     app.useGlobalFilters(new DomainExceptionFilter(app.get(HttpAdapterHost)));
-    await app.init();
+    await startTestApp(app);
 
     adminToken = await loginAsAdmin(app, app.get(USER_REPOSITORY));
   });

@@ -14,6 +14,7 @@ import { DomainExceptionFilter } from '@/shared/presentation/filters/domain-exce
 import { ChemicalProductRepositoryMock } from '../mocks/chemical-product-repository.mock.js';
 import { LotRepositoryMock } from '../mocks/lot-repository.mock.js';
 import { SessionRepositoryMock } from '../mocks/session-repository.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 import { UserRepositoryMock } from '../mocks/user-repository.mock.js';
 import { TEST_AUTH_CONFIG } from '../mocks/auth-config.mock.js';
 
@@ -63,7 +64,7 @@ describe('ChemicalProductsController (e2e)', () => {
       }),
     );
     app.useGlobalFilters(new DomainExceptionFilter(app.get(HttpAdapterHost)));
-    await app.init();
+    await startTestApp(app);
 
     users = app.get<UserRepositoryMock>(USER_REPOSITORY);
     responsibleUser = await users.create(

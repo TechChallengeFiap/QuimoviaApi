@@ -3,6 +3,7 @@ import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { disableDesignMetadata } from '../mocks/design-metadata.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 
 /**
  * Executa os endpoints como no `npm run start:dev` com tsx, que não emite a
@@ -68,7 +69,7 @@ describe('UsersController sem a metadata de decorators (e2e)', () => {
         transform: true,
       }),
     );
-    await app.init();
+    await startTestApp(app);
 
     adminToken = await loginAsAdmin(app, app.get(USER_REPOSITORY));
   });

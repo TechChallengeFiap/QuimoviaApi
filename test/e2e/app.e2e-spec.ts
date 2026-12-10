@@ -10,6 +10,7 @@ import { PrismaService } from '@/shared/infrastructure/persistence/prisma/prisma
 import { AUDIT_LOG_REPOSITORY } from '@/modules/audit-log/domain/repositories/audit-log.repository.js';
 import { AuditLogRepositoryMock } from '../mocks/audit-log-repository.mock.js';
 import { TEST_AUTH_CONFIG } from '../mocks/auth-config.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication;
@@ -30,7 +31,7 @@ describe('AppController (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
-    await app.init();
+    await startTestApp(app);
   });
 
   it('/ (GET)', () => {

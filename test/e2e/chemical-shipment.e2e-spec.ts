@@ -11,6 +11,7 @@ import {
   USER_REPOSITORY,
   UserRepository,
 } from '@/modules/user/domain/repositories/user.repository.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 import { UserRepositoryMock } from '../mocks/user-repository.mock.js';
 import {
   CHEMICAL_PRODUCT_REPOSITORY,
@@ -95,7 +96,7 @@ describe('ChemicalShipmentController (e2e)', () => {
       }),
     );
     app.useGlobalFilters(new DomainExceptionFilter(app.get(HttpAdapterHost)));
-    await app.init();
+    await startTestApp(app);
 
     users = app.get(USER_REPOSITORY);
     products = app.get(CHEMICAL_PRODUCT_REPOSITORY);

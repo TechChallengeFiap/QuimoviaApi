@@ -3,6 +3,7 @@ import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { disableDesignMetadata } from '../mocks/design-metadata.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 
 const CARGO_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 const INSPECTOR_ID = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
@@ -116,7 +117,7 @@ describe('InspectionsController sem a metadata de decorators (e2e)', () => {
         transform: true,
       }),
     );
-    await app.init();
+    await startTestApp(app);
   });
 
   afterAll(async () => {

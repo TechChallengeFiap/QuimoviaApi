@@ -6,6 +6,7 @@ import { User } from '@/modules/user/domain/entities/user.entity.js';
 import { UserRole } from '@/modules/user/domain/enums/user-role.enum.js';
 import type { UserRepository } from '@/modules/user/domain/repositories/user.repository.js';
 import { disableDesignMetadata } from '../mocks/design-metadata.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 
 const PASSWORD = 'S3nhaForte!';
 
@@ -69,7 +70,7 @@ describe('Autenticação sem a metadata de decorators (e2e)', () => {
         transform: true,
       }),
     );
-    await app.init();
+    await startTestApp(app);
 
     users = app.get(USER_REPOSITORY);
   });

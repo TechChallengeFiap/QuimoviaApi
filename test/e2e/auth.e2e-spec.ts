@@ -16,6 +16,7 @@ import { loginAsAdmin } from '../mocks/admin-session.mock.js';
 import { PasswordHasherMock } from '../mocks/password-hasher.mock.js';
 import { ProtectedRouteModule } from '../mocks/protected-route.mock.js';
 import { SessionRepositoryMock } from '../mocks/session-repository.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 import { UserRepositoryMock } from '../mocks/user-repository.mock.js';
 
 const PASSWORD = 'S3nhaForte!';
@@ -51,7 +52,7 @@ describe('AuthController (e2e)', () => {
       }),
     );
     app.useGlobalFilters(new DomainExceptionFilter(app.get(HttpAdapterHost)));
-    await app.init();
+    await startTestApp(app);
 
     users = app.get(USER_REPOSITORY);
     sessions = app.get(SESSION_REPOSITORY);
