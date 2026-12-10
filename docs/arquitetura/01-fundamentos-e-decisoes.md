@@ -6,6 +6,7 @@ Este é o primeiro de dois documentos sobre a arquitetura do Quimovia.
 | --- | --- |
 | **01 — Fundamentos e decisões** (este) | O que é a arquitetura adotada, que problemas ela resolve e por que foi escolhida? |
 | [02 — Organização e aplicação no projeto](./02-organizacao-e-aplicacao.md) | Como esses conceitos viram pastas, módulos, providers e regras de código no repositório? |
+| [03 — Perfis e permissões](./03-perfis-e-permissoes.md) | Quem é quem entre os perfis do edital e os perfis que já existem no código? |
 
 Este documento é conceitual: usa exemplos pontuais em NestJS, TypeScript e Prisma, mas não descreve a árvore de pastas nem o estado do código. Se você precisa saber **onde** criar um arquivo, vá para o 02. Se quer entender **por que** ele fica lá, comece por aqui.
 
