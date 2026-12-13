@@ -36,7 +36,7 @@ O de-para é este:
 | :--- | :--- | :--- |
 | **Administrador** | `SYSTEM_ADMIN` | Único que cadastra operadores e despachantes. É o perfil do administrador criado pelo seed. |
 | **Operador** | `PORT_OPERATOR` | Valor **canônico**: é o que `POST /operadores` passa a gravar. |
-| **Despachante** | `SHIPPER_DRIVER` | Já é o perfil que o cadastro público do embarcador grava hoje (`register-shipper.use-case.ts`). |
+| **Despachante** | `SHIPPER_DRIVER` | Já é o perfil que o cadastro do embarcador grava (`register-shipper.use-case.ts`). |
 
 ### Os dois perfis que sobram
 
@@ -77,5 +77,29 @@ A regra de perfil desconhecido virar `DISPATCHER` (somente leitura, o mais restr
 
 - **#58** (campo `login`): grava `PORT_OPERATOR` ou `SHIPPER_DRIVER`, nunca os dois perfis de legado.
 - **#59, #60, #61** (rotas de administradores, operadores e despachantes): cada rota opera sobre o `UserRole` da sua linha na tabela da seção 2. `POST /operadores` cria `PORT_OPERATOR`; `POST /despachantes` cria `SHIPPER_DRIVER`.
-- **#62** (matriz de permissões): onde a regra for "Operador", o `@Roles(...)` lista os três valores equivalentes. A matriz completa de quem acessa o quê é escopo da #62, não deste documento.
-- **Front**: nenhuma alteração necessária. O `NEXT_PUBLIC_AUTH_MODE` continua em `legacy` até as rotas de autenticação do edital existirem na `develop` da API (#60 e #61).
+- **#62** (matriz de permissões): onde a regra for "Operador", o `@Roles(...)` lista os três valores equivalentes. A matriz completa está na seção 6.
+- **Front**: nenhuma alteração necessária. Com as rotas de autenticação do edital na `develop` (#60 e #61), o front passou a usar `NEXT_PUBLIC_AUTH_MODE=edital` como padrão.
+
+## 6. Matriz de permissões (#62)
+
+O edital pede autenticação em todas as rotas, menos nas de autenticação, e que só Operador ou Administrador alterem dados. A API aplica isso com **dois guards globais**, registrados no `AppModule` nesta ordem:
+
+1. **`AuthGuard`**: exige o token de uma sessão ativa. Pula as rotas marcadas com `@Public()`.
+2. **`RolesGuard`**: confere o perfil, nesta ordem de prioridade:
+   1. `@Public()`: passa.
+   2. `@Roles(...)`: só os perfis da lista.
+   3. `@AllowAnyRole()`: qualquer perfil autenticado.
+   4. Sem decorator: `GET`, `HEAD` e `OPTIONS` para todos; `POST`, `PUT`, `PATCH` e `DELETE` só para `DATA_WRITER_ROLES` (Administrador + os três valores de Operador).
+
+Uma rota nova já nasce protegida: não é preciso lembrar de colocar `@UseGuards`. Os decorators ficam em `src/modules/user/infrastructure/auth/access-policy.decorator.ts`.
+
+| Rotas | Sem token | Despachante | Operador | Administrador |
+| :--- | :---: | :---: | :---: | :---: |
+| `GET /`, `POST /auth/login`, `POST /operadores/autenticacao`, `POST /despachantes/autenticacao` (`@Public()`) | ✅ | ✅ | ✅ | ✅ |
+| Consultas de produtos, lotes, documentos de produto, cargas, documentos de carga, inspeções, usuários, operadores e despachantes | 401 | ✅ | ✅ | ✅ |
+| Alterações nesses mesmos recursos, incluindo `POST /users/shippers` | 401 | 403 | ✅ | ✅ |
+| `POST /auth/logout`, `PATCH /users/:id` (`@AllowAnyRole()`; na edição o caso de uso só deixa mexer nos próprios dados) | 401 | ✅ | ✅ | ✅ |
+| `POST/PUT/DELETE /despachantes` (`@Roles(DISPATCHER_MANAGER_ROLES)`) | 401 | 403 | ✅ | ✅ |
+| `POST/PUT/DELETE /operadores`, `/administradores`, `/logs/*`, `POST /users`, `PATCH /users/:id/role`, `DELETE /users/:id` (`@Roles(SYSTEM_ADMIN)`) | 401 | 403 | 403 | ✅ |
+
+Para abrir uma rota sem token, marque com `@Public()` e justifique no PR. O teste `test/e2e/app.e2e-spec.ts` lista todas as rotas sem token e falha se aparecer uma nova. O teste `test/e2e/route-protection.e2e-spec.ts` confere o 401, o 403 e a passagem de cada perfil em todos os módulos.

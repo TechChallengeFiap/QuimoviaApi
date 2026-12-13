@@ -55,6 +55,8 @@ import { UpdateLotDto } from '@/modules/chemical-products/presentation/dtos/upda
 import { DomainError } from '@/shared/domain/errors/domain.error.js';
 import { DomainExceptionFilter } from '@/shared/presentation/filters/domain-exception.filter.js';
 import { validationPipeFor } from '@/shared/presentation/pipes/validation.pipe.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
 const PRODUCT_ID_PARAM = {
   name: 'productId',
@@ -87,6 +89,7 @@ const LOT_PARAMS = [PRODUCT_ID_PARAM, LOT_ID_PARAM];
 const LOT_NOT_FOUND = 'Produto químico ou lote não encontrado, ou o lote não pertence ao produto.';
 
 @ApiTags('Lotes dos Produtos Químicos')
+@ApiRequiresAuthentication()
 @Controller('chemical-products/:productId/lots')
 @UseFilters(DomainExceptionFilter)
 export class LotsController {
@@ -115,6 +118,7 @@ export class LotsController {
   ) {}
 
   @Post()
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Registra o recebimento de um lote',
@@ -271,6 +275,7 @@ export class LotsController {
   }
 
   @Patch(':lotId')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Corrige os dados de recebimento de um lote',
@@ -337,6 +342,7 @@ export class LotsController {
   }
 
   @Post(':lotId/start-inspection')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Inicia a inspeção de um lote',
     description: 'RECEIVED -> UNDER_INSPECTION. O lote continua sem poder ser movimentado.',
@@ -356,6 +362,7 @@ export class LotsController {
   }
 
   @Post(':lotId/approve')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Aprova um lote',
     description: 'UNDER_INSPECTION -> AVAILABLE. A partir daqui o lote pode ser movimentado.',
@@ -373,6 +380,7 @@ export class LotsController {
   }
 
   @Post(':lotId/reserve')
+  @ApiRequiresDataWriter()
   @ApiBody({
     type: ReserveLotDto,
     description: 'Operação que passa a ter exclusividade sobre o lote.',
@@ -409,6 +417,7 @@ export class LotsController {
   }
 
   @Post(':lotId/cancel-reservation')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Cancela a reserva de um lote',
     description: 'RESERVED -> AVAILABLE. O lote volta a poder ser movimentado por qualquer operação.',
@@ -428,6 +437,7 @@ export class LotsController {
   }
 
   @Post(':lotId/store')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Armazena um lote',
     description: 'AVAILABLE -> IN_STORAGE. Um lote armazenado não pode ser movimentado até ser retirado.',
@@ -445,6 +455,7 @@ export class LotsController {
   }
 
   @Post(':lotId/withdraw-from-storage')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Retira um lote do armazenamento',
     description: 'IN_STORAGE -> AVAILABLE.',
@@ -464,6 +475,7 @@ export class LotsController {
   }
 
   @Post(':lotId/quarantine')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Coloca um lote em quarentena',
     description:
@@ -484,6 +496,7 @@ export class LotsController {
   }
 
   @Post(':lotId/release-from-quarantine')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Libera um lote da quarentena',
     description: 'QUARANTINED -> AVAILABLE, após a suspeita ser afastada.',
@@ -503,6 +516,7 @@ export class LotsController {
   }
 
   @Post(':lotId/release')
+  @ApiRequiresDataWriter()
   @ApiBody({
     type: ReleaseLotDto,
     required: false,
@@ -537,6 +551,7 @@ export class LotsController {
   }
 
   @Post(':lotId/expire')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Marca um lote como vencido',
     description:
@@ -555,6 +570,7 @@ export class LotsController {
   }
 
   @Post(':lotId/dispose')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Descarta um lote',
     description:

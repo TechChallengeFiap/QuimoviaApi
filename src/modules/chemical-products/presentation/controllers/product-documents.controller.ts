@@ -37,6 +37,8 @@ import { ProductDocumentResponseDto } from '@/modules/chemical-products/presenta
 import { ChemicalProductResponseDto } from '@/modules/chemical-products/presentation/dtos/chemical-product-response.dto.js';
 import { DomainExceptionFilter } from '@/shared/presentation/filters/domain-exception.filter.js';
 import { validationPipeFor } from '@/shared/presentation/pipes/validation.pipe.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
 const DOCUMENT_VALIDATION = {
   exceptionFactory: (errors: ValidationError[]) =>
@@ -53,6 +55,7 @@ const DOCUMENT_VALIDATION = {
 };
 
 @ApiTags('Documentação dos Produtos Químicos')
+@ApiRequiresAuthentication()
 @Controller('chemical-products/:id/documents')
 @UseFilters(DomainExceptionFilter)
 @ApiParam({
@@ -84,6 +87,7 @@ export class ProductDocumentsController {
   ) {}
 
   @Post()
+  @ApiRequiresDataWriter()
   @ApiOperation({
     summary: 'Vincula um documento ao produto e retorna o produto atualizado',
   })
@@ -129,6 +133,7 @@ export class ProductDocumentsController {
   }
 
   @Patch(':documentId')
+  @ApiRequiresDataWriter()
   @ApiOperation({
     summary: 'Atualiza os campos enviados de um documento',
     description:
@@ -151,6 +156,7 @@ export class ProductDocumentsController {
   }
 
   @Delete(':documentId')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Remove um documento e retorna o produto atualizado',

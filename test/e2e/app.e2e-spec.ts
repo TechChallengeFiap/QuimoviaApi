@@ -41,45 +41,39 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
-  it('exige o token de acesso no Swagger só nas rotas protegidas pelo AuthGuard', () => {
+  it('pede o token no Swagger em todas as rotas, menos nas públicas (#62)', () => {
     const document = SwaggerModule.createDocument(app, buildSwaggerConfig());
-    const protectedOperations = Object.entries(document.paths).flatMap(
-      ([path, operations]) =>
-        Object.entries(operations)
-          .filter(
-            ([, operation]) =>
+    const operations = Object.entries(document.paths).flatMap(
+      ([path, pathItem]) =>
+        Object.entries(pathItem)
+          .filter(([method]) =>
+            ['get', 'post', 'put', 'patch', 'delete'].includes(method),
+          )
+          .map(([method, operation]) => ({
+            name: `${method.toUpperCase()} ${path}`,
+            secured:
               typeof operation === 'object' &&
               operation !== null &&
               'security' in operation &&
               Array.isArray(operation.security) &&
               operation.security.length > 0,
-          )
-          .map(([method]) => `${method.toUpperCase()} ${path}`),
+          })),
     );
 
     expect(document.security).toBeUndefined();
-    expect(protectedOperations.sort()).toEqual([
-      'DELETE /administradores/{id}',
-      'DELETE /despachantes/{id}',
-      'DELETE /operadores/{id}',
-      'DELETE /users/{id}',
-      'GET /administradores',
-      'GET /despachantes',
-      'GET /logs/chemical-products',
-      'GET /logs/chemical-shipments',
-      'GET /logs/inspections',
-      'GET /logs/shipment-documents',
-      'GET /logs/users',
-      'GET /operadores',
-      'PATCH /users/{id}',
-      'PATCH /users/{id}/role',
-      'POST /auth/logout',
-      'POST /despachantes',
-      'POST /operadores',
-      'POST /users',
-      'PUT /administradores/{id}',
-      'PUT /despachantes/{id}',
-      'PUT /operadores/{id}',
+    expect(operations.length).toBeGreaterThan(50);
+    // Esta é a lista inteira de rotas sem token. Incluir uma rota aqui exige
+    // marcá-la com @Public() no controller e justificar no PR.
+    expect(
+      operations
+        .filter((operation) => !operation.secured)
+        .map((operation) => operation.name)
+        .sort(),
+    ).toEqual([
+      'GET /',
+      'POST /auth/login',
+      'POST /despachantes/autenticacao',
+      'POST /operadores/autenticacao',
     ]);
   });
 

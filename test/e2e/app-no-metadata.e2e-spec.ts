@@ -4,7 +4,6 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
-import request from 'supertest';
 import { StatusShipment } from '@/modules/chemical-shipment/domain/value-objects/chemical-shipment/status-shipment.vo.js';
 import { ShipmentDocument } from '@/modules/document-compliance/domain/entities/shipment-document.entity.js';
 import {
@@ -23,6 +22,8 @@ describe.each([false, true])(
     let documents: ShipmentDocumentRepository;
     let productId: string;
     let responsibleUserId: string;
+    /** Chamadas autenticadas como administrador (toda rota exige login, #62). */
+    let api: () => import('../mocks/authenticated-agent.js').AuthenticatedAgent;
 
     beforeAll(async () => {
       if (!withMetadata) disableDesignMetadata();
@@ -112,7 +113,10 @@ describe.each([false, true])(
       documents = app.get(SHIPMENT_DOCUMENT_REPOSITORY);
 
       const adminToken = await loginAsAdmin(app, app.get(USER_REPOSITORY));
-      const user = await request(app.getHttpServer())
+      const { authenticatedAgent } =
+        await import('../mocks/authenticated-agent.js');
+      api = () => authenticatedAgent(app, adminToken);
+      const user = await api()
         .post('/users')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
@@ -123,7 +127,7 @@ describe.each([false, true])(
         })
         .expect(201);
       responsibleUserId = user.body.id;
-      const product = await request(app.getHttpServer())
+      const product = await api()
         .post('/chemical-products')
         .send({
           code: 'H2SO4-98',
@@ -144,17 +148,15 @@ describe.each([false, true])(
     });
 
     it('serve a interface, os assets e o OpenAPI de todos os módulos sem dependência circular', async () => {
-      await request(app.getHttpServer())
+      await api()
         .get('/api')
         .expect(200)
         .expect(/swagger-ui/);
-      await request(app.getHttpServer())
+      await api()
         .get('/api/swagger-ui-init.js')
         .expect(200)
         .expect(/SwaggerUIBundle/);
-      const response = await request(app.getHttpServer())
-        .get('/api-json')
-        .expect(200);
+      const response = await api().get('/api-json').expect(200);
       document = response.body;
       expect(Object.keys(document.paths)).toEqual(
         expect.arrayContaining([
@@ -204,7 +206,7 @@ describe.each([false, true])(
     });
 
     async function createShipment() {
-      const response = await request(app.getHttpServer())
+      const response = await api()
         .post('/chemical-shipment')
         .send({
           productId,
@@ -218,7 +220,7 @@ describe.each([false, true])(
 
     it('executa cadastro, listagem, consulta, atualização e exclusão de cargas pelos endpoints documentados', async () => {
       const path = await createShipment();
-      await request(app.getHttpServer())
+      await api()
         .get('/chemical-shipment')
         .query({ productId, page: 1, pageSize: 10 })
         .expect(200)
@@ -227,21 +229,21 @@ describe.each([false, true])(
             expect.arrayContaining([expect.objectContaining({ productId })]),
           ),
         );
-      await request(app.getHttpServer()).get(path).expect(200);
-      await request(app.getHttpServer())
+      await api().get(path).expect(200);
+      await api()
         .patch(path)
         .send({ quantityProduct: 150 })
         .expect(200)
         .expect(({ body }) => expect(body.quantityProduct).toBe(150));
-      await request(app.getHttpServer())
+      await api()
         .patch(`${path}/status`)
         .send({ status: StatusShipment.ANALYZING })
         .expect(200)
         .expect(({ body }) =>
           expect(body.status).toBe(StatusShipment.ANALYZING),
         );
-      await request(app.getHttpServer()).delete(path).expect(200);
-      await request(app.getHttpServer()).get(path).expect(404);
+      await api().delete(path).expect(200);
+      await api().get(path).expect(404);
     });
 
     it.each([
@@ -255,11 +257,8 @@ describe.each([false, true])(
       'rejeita atualização inválida sem persistir alterações: %j',
       async (payload) => {
         const path = await createShipment();
-        await request(app.getHttpServer())
-          .patch(path)
-          .send(payload)
-          .expect(400);
-        await request(app.getHttpServer())
+        await api().patch(path).send(payload).expect(400);
+        await api()
           .get(path)
           .expect(200)
           .expect(({ body }) =>
@@ -275,12 +274,12 @@ describe.each([false, true])(
       const path = await createShipment();
       const id = path.split('/').pop()!;
       const patch = (suffix: string, body?: object) =>
-        request(app.getHttpServer())
+        api()
           .patch(`${path}/${suffix}`)
           .send(body ?? {});
 
       // Diferencial: consulta transições no status inicial REGISTERED
-      await request(app.getHttpServer())
+      await api()
         .get(`${path}/transitions`)
         .expect(200)
         .expect(({ body }) => {
@@ -316,7 +315,9 @@ describe.each([false, true])(
       // Libera após documentação estar disponível
       await patch('release')
         .expect(200)
-        .expect(({ body }) => expect(body.status).toBe(StatusShipment.APPROVED));
+        .expect(({ body }) =>
+          expect(body.status).toBe(StatusShipment.APPROVED),
+        );
 
       // Movimenta e finaliza
       await patch('status', { status: StatusShipment.IN_TRANSIT }).expect(200);
@@ -329,7 +330,7 @@ describe.each([false, true])(
     it('impede movimentar carga bloqueada (422) e rejeita status inválido (400)', async () => {
       const path = await createShipment();
       const patch = (suffix: string, body?: object) =>
-        request(app.getHttpServer())
+        api()
           .patch(`${path}/${suffix}`)
           .send(body ?? {});
 

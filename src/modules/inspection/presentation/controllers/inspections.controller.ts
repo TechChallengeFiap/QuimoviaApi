@@ -54,8 +54,11 @@ import {
   INSPECTOR_ID_EXAMPLE,
   INSPECTOR_NOT_FOUND_EXAMPLE,
 } from './inspections.swagger.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
 @ApiTags('Inspeções')
+@ApiRequiresAuthentication()
 @Controller('inspections')
 @UseFilters(DomainExceptionFilter)
 export class InspectionsController {
@@ -73,6 +76,7 @@ export class InspectionsController {
   ) {}
 
   @Post()
+  @ApiRequiresDataWriter()
   @ApiOperation({
     summary: 'Cadastra uma nova inspeção',
     description:
@@ -275,6 +279,7 @@ export class InspectionsController {
   }
 
   @Patch(':id')
+  @ApiRequiresDataWriter()
   @ApiOperation({
     summary: 'Atualiza uma inspeção',
     description:
@@ -385,6 +390,7 @@ export class InspectionsController {
   }
 
   @Delete(':id')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Remove uma inspeção pendente',

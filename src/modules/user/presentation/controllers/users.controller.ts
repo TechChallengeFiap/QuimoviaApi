@@ -43,6 +43,7 @@ import type { AuthenticatedSession } from '@/modules/user/application/use-cases/
 import { UserRole } from '@/modules/user/domain/enums/user-role.enum.js';
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum.js';
 import { AuthGuard } from '@/modules/user/infrastructure/auth/auth.guard.js';
+import { AllowAnyRole } from '@/modules/user/infrastructure/auth/access-policy.decorator.js';
 import { CurrentSession } from '@/modules/user/infrastructure/auth/current-session.decorator.js';
 import { Roles } from '@/modules/user/infrastructure/auth/roles.decorator.js';
 import {
@@ -59,6 +60,7 @@ import { RegisterShipperDto } from '@/modules/user/presentation/dtos/register-sh
 import { UpdateUserDto } from '@/modules/user/presentation/dtos/update-user.dto.js';
 import { UserPageResponseDto } from '@/modules/user/presentation/dtos/user-page-response.dto.js';
 import { UserResponseDto } from '@/modules/user/presentation/dtos/user-response.dto.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
 const USER_ID_EXAMPLE = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 
@@ -246,6 +248,8 @@ export class UsersController {
     description: 'Os dados violam uma regra de negócio do usuário.',
     schema: { example: BUSINESS_RULE_EXAMPLE },
   })
+  @ApiRequiresAuthentication()
+  @ApiRequiresDataWriter()
   async registerShipper(
     @Body(validationPipeFor(RegisterShipperDto))
     registerShipperDto: RegisterShipperDto,
@@ -312,6 +316,7 @@ export class UsersController {
       },
     },
   })
+  @ApiRequiresAuthentication()
   async listUsers(
     @Query(validationPipeFor(ListUsersQueryDto)) query: ListUsersQueryDto,
   ): Promise<UserPageResponseDto> {
@@ -339,6 +344,7 @@ export class UsersController {
     description: 'Usuário não encontrado.',
     schema: { example: USER_NOT_FOUND_EXAMPLE },
   })
+  @ApiRequiresAuthentication()
   async findUserById(@Param('id') id: string): Promise<UserResponseDto> {
     const user = await this.findUserByIdUseCase.execute(id);
     return UserResponseDto.fromEntity(user);
@@ -346,6 +352,7 @@ export class UsersController {
 
   @Patch(':id')
   @UseGuards(AuthGuard)
+  @AllowAnyRole()
   @ApiOperation({
     summary: 'Atualiza os dados de um usuário',
     description:
