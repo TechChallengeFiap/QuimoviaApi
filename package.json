@@ -26,6 +26,7 @@
     "migrate:generate": "prisma generate",
     "migrate:deploy": "prisma migrate deploy",
     "migrate:seed": "npx tsx --tsconfig tsconfig.json prisma/seed.ts",
+    "seed": "npm run migrate:seed",
     "prepare": "ts-patch install"
   },
   "dependencies": {
