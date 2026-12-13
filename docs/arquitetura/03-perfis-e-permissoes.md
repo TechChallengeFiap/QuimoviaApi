@@ -95,8 +95,8 @@ Uma rota nova já nasce protegida: não é preciso lembrar de colocar `@UseGuard
 
 | Rotas | Sem token | Despachante | Operador | Administrador |
 | :--- | :---: | :---: | :---: | :---: |
-| `GET /`, `POST /auth/login`, `POST /operadores/autenticacao`, `POST /despachantes/autenticacao` (`@Public()`) | ✅ | ✅ | ✅ | ✅ |
-| Consultas de produtos, lotes, documentos de produto, cargas, documentos de carga, inspeções, usuários, operadores e despachantes | 401 | ✅ | ✅ | ✅ |
+| `POST /auth/login`, `POST /operadores/autenticacao`, `POST /despachantes/autenticacao` (`@Public()`) | ✅ | ✅ | ✅ | ✅ |
+| `GET /` e consultas de produtos, lotes, documentos de produto, cargas, documentos de carga, inspeções, usuários, operadores e despachantes | 401 | ✅ | ✅ | ✅ |
 | Alterações nesses mesmos recursos, incluindo `POST /users/shippers` | 401 | 403 | ✅ | ✅ |
 | `POST /auth/logout`, `PATCH /users/:id` (`@AllowAnyRole()`; na edição o caso de uso só deixa mexer nos próprios dados) | 401 | ✅ | ✅ | ✅ |
 | `POST/PUT/DELETE /despachantes` (`@Roles(DISPATCHER_MANAGER_ROLES)`) | 401 | 403 | ✅ | ✅ |

@@ -87,7 +87,7 @@ PATCH /chemical-shipment/326d18f1-f7a5-40ae-9e3d-b32f085bfca7/release
 
 Bloquear, inativar ou excluir um usuário encerra as sessões dele, e reativar a conta não as reativa: é preciso fazer login de novo.
 
-**Toda rota exige o token de acesso** (`Authorization: Bearer <token>`), menos estas quatro: `GET /` (verificação de saúde), `POST /auth/login`, `POST /operadores/autenticacao` e `POST /despachantes/autenticacao`. Sem token, ou com token inválido ou expirado, a resposta é `401`.
+**Toda rota exige o token de acesso** (`Authorization: Bearer <token>`), menos as três rotas de autenticação: `POST /auth/login`, `POST /operadores/autenticacao` e `POST /despachantes/autenticacao`. A documentação interativa (Swagger, em `/api`) também fica aberta, para quem for testar conseguir fazer o login. Sem token, ou com token inválido ou expirado, a resposta é `401`.
 
 Com o token, a regra padrão é a do edital:
 

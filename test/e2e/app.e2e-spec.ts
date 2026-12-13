@@ -34,11 +34,8 @@ describe('AppController (e2e)', () => {
     await startTestApp(app);
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  it('/ (GET) exige login, como toda rota fora da autenticação (#62)', () => {
+    return request(app.getHttpServer()).get('/').expect(401);
   });
 
   it('pede o token no Swagger em todas as rotas, menos nas públicas (#62)', () => {
@@ -70,7 +67,6 @@ describe('AppController (e2e)', () => {
         .map((operation) => operation.name)
         .sort(),
     ).toEqual([
-      'GET /',
       'POST /auth/login',
       'POST /despachantes/autenticacao',
       'POST /operadores/autenticacao',

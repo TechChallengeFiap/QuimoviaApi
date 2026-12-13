@@ -1,14 +1,14 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { AppService } from './app.service.js';
-import { Public } from '@/modules/user/infrastructure/auth/access-policy.decorator.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
 
 @Controller()
 export class AppController {
   constructor(@Inject(AppService) private readonly appService: AppService) {}
 
-  // Verificação de saúde: não devolve dados, então fica aberta como o login.
+  // O edital exige login em toda rota que não seja de autenticação, inclusive esta.
   @Get()
-  @Public()
+  @ApiRequiresAuthentication()
   getHello(): string {
     return this.appService.getHello();
   }
