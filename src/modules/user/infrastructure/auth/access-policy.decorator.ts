@@ -6,8 +6,7 @@ export const ALLOW_ANY_ROLE = 'allowAnyRole';
 /**
  * Libera a rota sem token. O edital exige autenticação em todas as rotas,
  * exceto nas de autenticação: use só em login (`/auth/login`,
- * `/operadores/autenticacao`, `/despachantes/autenticacao`) e na verificação
- * de saúde (`GET /`), que não devolve dados.
+ * `/operadores/autenticacao` e `/despachantes/autenticacao`).
  */
 export const Public = () => SetMetadata(IS_PUBLIC_ROUTE, true);
 

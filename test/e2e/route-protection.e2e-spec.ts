@@ -178,8 +178,13 @@ describe('Proteção das rotas (#62, e2e)', () => {
       await call(READ_ROUTES[0], 'token-que-nao-existe').expect(401);
     });
 
-    it('deixa abertas só a verificação de saúde e as rotas de login', async () => {
-      await request(app.getHttpServer()).get('/').expect(200);
+    it('deixa abertas só as rotas de login; até GET / pede token', async () => {
+      await request(app.getHttpServer()).get('/').expect(401);
+      await request(app.getHttpServer())
+        .get('/')
+        .set('Authorization', `Bearer ${tokens.dispatcher}`)
+        .expect(200)
+        .expect('Hello World!');
 
       // Sem corpo, o login falha na validação (400), não na autenticação (401).
       for (const path of [

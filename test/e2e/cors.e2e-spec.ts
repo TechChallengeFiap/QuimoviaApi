@@ -103,7 +103,7 @@ describe('CORS (e2e)', () => {
       const response = await request(app.getHttpServer())
         .get('/')
         .set('Origin', FRONT_ORIGIN)
-        .expect(200);
+        .expect(401);
 
       expect(response.headers['access-control-allow-origin']).toBeUndefined();
     });

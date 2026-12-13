@@ -25,7 +25,6 @@ import {
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
-  ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -381,16 +380,7 @@ export class ChemicalShipmentController {
       },
     },
   })
-  @ApiForbiddenResponse({
-    description: 'Você não tem permissão para realizar esta ação.',
-    schema: {
-      example: {
-        message: ['Você não tem permissão para realizar esta ação.'],
-        error: 'Forbidden',
-        statusCode: 403,
-      },
-    },
-  })
+  @ApiRequiresDataWriter()
   @ApiNotFoundResponse({
     description: 'Carga química não encontrada.',
     schema: {
