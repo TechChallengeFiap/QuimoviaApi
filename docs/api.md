@@ -87,7 +87,21 @@ PATCH /chemical-shipment/326d18f1-f7a5-40ae-9e3d-b32f085bfca7/release
 
 Bloquear, inativar ou excluir um usuário encerra as sessões dele, e reativar a conta não as reativa: é preciso fazer login de novo.
 
-A autorização por perfil é aplicada às operações restritas de gestão de usuários e à consulta de auditoria. As consultas de usuários (`GET /users` e `GET /users/:id`) são públicas. As rotas de produtos, documentação e inspeções ainda não exigem autenticação. As rotas de cargas usam autenticação opcional para identificar o autor quando um token é fornecido.
+**Toda rota exige o token de acesso** (`Authorization: Bearer <token>`), menos estas quatro: `GET /` (verificação de saúde), `POST /auth/login`, `POST /operadores/autenticacao` e `POST /despachantes/autenticacao`. Sem token, ou com token inválido ou expirado, a resposta é `401`.
+
+Com o token, a regra padrão é a do edital:
+
+- **Consultas** (`GET`): qualquer perfil autenticado.
+- **Alterações** (`POST`, `PUT`, `PATCH`, `DELETE`): só **Operador** ou **Administrador**. O **Despachante** só consulta e recebe `403`.
+
+Algumas rotas têm regra própria, descrita na seção de cada uma: gestão de usuários, administradores e auditoria são privativas do Administrador; o logout e a edição dos próprios dados (`PATCH /users/:id`) aceitam qualquer perfil. A matriz completa está em [Perfis e permissões](arquitetura/03-perfis-e-permissoes.md#6-matriz-de-permissões-62).
+
+Formato padrão dos erros de acesso:
+
+```json
+{ "message": "Token de acesso não informado. Envie o cabeçalho Authorization: Bearer <token>.", "error": "Unauthorized", "statusCode": 401 }
+{ "message": "O perfil do usuário não tem permissão para executar esta operação.", "error": "Forbidden", "statusCode": 403 }
+```
 
 ## Produtos químicos (`/chemical-products`)
 
@@ -131,12 +145,12 @@ Os documentos do produto são gerenciados em `/chemical-products/:id/documents`,
 
 ## Usuários e acessos (`/users`)
 
-Cadastrar usuários internos, remover e trocar o perfil de usuários exige o token de um Administrador do Sistema (`401` sem token e `403` para os outros perfis). Na edição, o administrador altera qualquer usuário, e os demais perfis só os próprios dados, sem poder se bloquear. Os embarcadores (usuários externos) se cadastram sozinhos pela rota pública `POST /users/shippers`.
+Cadastrar usuários internos, remover e trocar o perfil de usuários exige o token de um Administrador do Sistema (`401` sem token e `403` para os outros perfis). Na edição, o administrador altera qualquer usuário, e os demais perfis só os próprios dados, sem poder se bloquear. O cadastro de embarcadores (`POST /users/shippers`) exige o token de um Operador ou Administrador, como as demais alterações. As consultas (`GET /users` e `GET /users/:id`) exigem qualquer sessão ativa.
 
 Nenhuma resposta da API devolve o hash da senha: a entidade só o entrega ao repositório, por um método próprio de persistência. Todas as respostas trazem o campo `login`, nulo para os usuários cadastrados antes das rotas do edital.
 
 - `POST /users` — Cadastra operador, fiscal ou responsável técnico com hash seguro de senha. Aceita `login` opcional, único entre todos os usuários, inclusive os excluídos (`409` se já estiver em uso).
-- `POST /users/shippers` — Cadastro público do embarcador, sem token: o perfil é sempre `SHIPPER_DRIVER` e a conta já nasce ativa; enviar `role` ou `status` retorna `400`, e o e-mail de um usuário excluído retorna `409` (só o administrador reativa a conta).
+- `POST /users/shippers` — Cadastro do embarcador, feito por um Operador ou Administrador logado: o perfil é sempre `SHIPPER_DRIVER` e a conta já nasce ativa; enviar `role` ou `status` retorna `400`, e o e-mail de um usuário excluído retorna `409` (só o administrador reativa a conta).
 - `GET /users` — Lista usuários cadastrados com suporte a busca por e-mail, perfil e status.
 - `GET /users/:id` — Busca informações cadastrais do usuário.
 - `PATCH /users/:id` — Atualiza nome, e-mail, senha ou status (`ACTIVE`, `INACTIVE`, `BLOCKED`).

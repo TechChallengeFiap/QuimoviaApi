@@ -44,6 +44,7 @@ import {
 } from '@/modules/user/domain/enums/user-role.enum.js';
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum.js';
 import { AuthGuard } from '@/modules/user/infrastructure/auth/auth.guard.js';
+import { Public } from '@/modules/user/infrastructure/auth/access-policy.decorator.js';
 import { CurrentSession } from '@/modules/user/infrastructure/auth/current-session.decorator.js';
 import { Roles } from '@/modules/user/infrastructure/auth/roles.decorator.js';
 import {
@@ -139,7 +140,8 @@ export class DispatchersController {
     examples: {
       padrao: {
         summary: 'Cadastro de despachante',
-        description: 'O despachante é criado ativo, com o perfil PORT_OPERATOR.',
+        description:
+          'O despachante é criado ativo, com o perfil SHIPPER_DRIVER.',
         value: {
           nome: 'Maria Silva',
           email: 'maria.silva@quimovia.com',
@@ -385,6 +387,7 @@ export class DispatchersController {
   }
 
   @Post('autenticacao')
+  @Public()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Autentica um despachante e inicia uma sessão',

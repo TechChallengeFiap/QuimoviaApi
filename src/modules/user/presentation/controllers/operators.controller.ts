@@ -44,6 +44,7 @@ import {
 } from '@/modules/user/domain/enums/user-role.enum.js';
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum.js';
 import { AuthGuard } from '@/modules/user/infrastructure/auth/auth.guard.js';
+import { Public } from '@/modules/user/infrastructure/auth/access-policy.decorator.js';
 import { CurrentSession } from '@/modules/user/infrastructure/auth/current-session.decorator.js';
 import { Roles } from '@/modules/user/infrastructure/auth/roles.decorator.js';
 import {
@@ -178,8 +179,7 @@ export class OperatorsController {
   })
   @ApiRequiresAuthentication()
   @ApiForbiddenResponse({
-    description:
-      'Apenas o Administrador do Sistema pode cadastrar operadores.',
+    description: 'Apenas o Administrador do Sistema pode cadastrar operadores.',
     schema: { example: INSUFFICIENT_ROLE_EXAMPLE },
   })
   async createOperator(
@@ -328,8 +328,7 @@ export class OperatorsController {
   })
   @ApiRequiresAuthentication()
   @ApiForbiddenResponse({
-    description:
-      'Apenas o Administrador do Sistema pode alterar um operador.',
+    description: 'Apenas o Administrador do Sistema pode alterar um operador.',
     schema: { example: INSUFFICIENT_ROLE_EXAMPLE },
   })
   async updateOperator(
@@ -373,8 +372,7 @@ export class OperatorsController {
   })
   @ApiRequiresAuthentication()
   @ApiForbiddenResponse({
-    description:
-      'Apenas o Administrador do Sistema pode excluir um operador.',
+    description: 'Apenas o Administrador do Sistema pode excluir um operador.',
     schema: { example: INSUFFICIENT_ROLE_EXAMPLE },
   })
   async deleteOperator(
@@ -385,6 +383,7 @@ export class OperatorsController {
   }
 
   @Post('autenticacao')
+  @Public()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Autentica um operador e inicia uma sessão',

@@ -24,6 +24,12 @@ export class OptionalAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+
+    // Na aplicação completa o AuthGuard global (#62) já validou a sessão.
+    if (request.auth) {
+      return true;
+    }
+
     const header = request.headers?.authorization;
     const token = AuthGuard.extractBearerToken(header);
 

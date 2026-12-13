@@ -54,3 +54,13 @@ export const DISPATCHER_MANAGER_ROLES: readonly UserRole[] = [
   UserRole.SYSTEM_ADMIN,
   ...OPERATOR_ROLES,
 ];
+
+/**
+ * Quem pode alterar dados (POST, PUT, PATCH e DELETE) por padrão, como pede o
+ * edital: Operador ou Administrador. O Despachante só consulta. Uma rota com
+ * @Roles() próprio segue a lista dela. Aplicado pelo RolesGuard global.
+ */
+export const DATA_WRITER_ROLES: readonly UserRole[] = [
+  UserRole.SYSTEM_ADMIN,
+  ...OPERATOR_ROLES,
+];

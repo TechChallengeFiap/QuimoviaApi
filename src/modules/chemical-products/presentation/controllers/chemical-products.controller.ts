@@ -58,6 +58,8 @@ import { ListChemicalProductsQueryDto } from '@/modules/chemical-products/presen
 import { UpdateChemicalProductDto } from '@/modules/chemical-products/presentation/dtos/update-chemical-product.dto.js';
 import { DomainError } from '@/shared/domain/errors/domain.error.js';
 import { DomainExceptionFilter } from '@/shared/presentation/filters/domain-exception.filter.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
 const PRODUCT_ID_PARAM = {
   name: 'id',
@@ -81,6 +83,7 @@ const PRODUCT_NOT_FOUND_EXAMPLE = {
 };
 
 @ApiTags('Produtos Químicos')
+@ApiRequiresAuthentication()
 @Controller('chemical-products')
 @UseFilters(DomainExceptionFilter)
 export class ChemicalProductsController {
@@ -110,6 +113,7 @@ export class ChemicalProductsController {
   ) {}
 
   @Post()
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Cadastra um novo produto químico',
@@ -341,6 +345,7 @@ export class ChemicalProductsController {
   }
 
   @Patch(':id')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Atualiza os dados cadastrais de um produto químico',
@@ -431,6 +436,7 @@ export class ChemicalProductsController {
   }
 
   @Patch(':id/status')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Altera o status de um produto químico',
@@ -502,6 +508,7 @@ export class ChemicalProductsController {
   }
 
   @Post(':id/activate')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Ativa um produto químico',
     description:
@@ -524,6 +531,7 @@ export class ChemicalProductsController {
   }
 
   @Post(':id/deactivate')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Inativa um produto químico',
     description:
@@ -546,6 +554,7 @@ export class ChemicalProductsController {
   }
 
   @Post(':id/block')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Bloqueia um produto químico',
     description:
@@ -568,6 +577,7 @@ export class ChemicalProductsController {
   }
 
   @Delete(':id')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Exclui um produto químico (exclusão lógica)',
@@ -606,6 +616,7 @@ export class ChemicalProductsController {
   }
 
   @Post(':id/restore')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Restaura um produto químico excluído',
     description:

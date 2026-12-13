@@ -107,7 +107,7 @@ describe('Swagger do módulo user (e2e)', () => {
     });
   });
 
-  it('documenta o cadastro público do embarcador sem perfil, sem status e sem autenticação', () => {
+  it('documenta o cadastro do embarcador sem perfil e sem status, feito por quem está logado (#62)', () => {
     expect(jsonRequestBodyOf('/users/shippers', 'post')).toMatchObject({
       schema: { $ref: '#/components/schemas/RegisterShipperDto' },
       examples: { padrao: { value: { name: 'Carlos Pereira' } } },
@@ -131,7 +131,9 @@ describe('Swagger do módulo user (e2e)', () => {
     expect(document.components?.schemas?.RegisterShipperDto).not.toHaveProperty(
       'properties.status',
     );
-    expect(document.paths['/users/shippers']?.post?.security).toBeUndefined();
+    expect(document.paths['/users/shippers']?.post?.security).toEqual([
+      { bearer: [] },
+    ]);
   });
 
   it('documenta o corpo da atualização com o UpdateUserDto e exemplos de payload', () => {
@@ -289,11 +291,13 @@ describe('Swagger do módulo user (e2e)', () => {
     expect(statusesOf('/users/shippers', 'post')).toEqual([
       '201',
       '400',
+      '401',
+      '403',
       '409',
       '422',
     ]);
-    expect(statusesOf('/users', 'get')).toEqual(['200', '400']);
-    expect(statusesOf('/users/{id}', 'get')).toEqual(['200', '404']);
+    expect(statusesOf('/users', 'get')).toEqual(['200', '400', '401']);
+    expect(statusesOf('/users/{id}', 'get')).toEqual(['200', '401', '404']);
     expect(statusesOf('/users/{id}', 'patch')).toEqual([
       '200',
       '400',

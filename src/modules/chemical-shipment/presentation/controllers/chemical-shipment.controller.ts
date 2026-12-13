@@ -56,7 +56,10 @@ import { ChangeChemicalShipmentStatusUseCase } from '@/modules/chemical-shipment
 import { ReleaseChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/release-chemical-shipment.use-case.js';
 import { BlockChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/block-chemical-shipment.use-case.js';
 import { CancelChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/cancel-chemical-shipment.use-case.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
+@ApiRequiresAuthentication()
 @Controller('chemical-shipment')
 @ApiTags('Cargas Químicas')
 @UseFilters(DomainExceptionFilter)
@@ -90,6 +93,7 @@ export class ChemicalShipmentController {
   }
 
   @Post()
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Cadastrar nova carga química',
@@ -440,6 +444,7 @@ export class ChemicalShipmentController {
   }
 
   @Delete(':id')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiParam({
     name: 'id',
@@ -516,6 +521,7 @@ export class ChemicalShipmentController {
   }
 
   @Patch(':id/status')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Alterar o status da carga química',
@@ -611,6 +617,7 @@ export class ChemicalShipmentController {
   }
 
   @Patch(':id/release')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Liberar carga química',
@@ -653,6 +660,7 @@ export class ChemicalShipmentController {
   }
 
   @Patch(':id/block')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Bloquear carga química',
@@ -695,6 +703,7 @@ export class ChemicalShipmentController {
   }
 
   @Patch(':id/cancel')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Cancelar carga química',
