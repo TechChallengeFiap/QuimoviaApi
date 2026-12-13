@@ -36,9 +36,12 @@ services:
       DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}?allowPublicKeyRetrieval=true&useSSL=false
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-3600}
+      # Administrador inicial criado pelo seed a cada subida (não duplica). A senha vem
+      # só do .env: sem ADMIN_PASSWORD (8+ caracteres) o seed é pulado, com aviso no log.
       ADMIN_NAME: ${ADMIN_NAME:-Administrador do Sistema}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@quimovia.com}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123@}
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Origens do front liberadas no CORS, separadas por vírgula. Por padrão,
       # só o front deste compose (porta FRONT_PORT).
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONT_PORT:-3001}}
@@ -59,7 +62,9 @@ services:
       args:
         # Quem chama a API é o navegador do usuário, não o container do front.
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${PORT:-3000}}
-        NEXT_PUBLIC_AUTH_MODE: ${NEXT_PUBLIC_AUTH_MODE:-legacy}
+        # edital: operador e despachante entram por /operadores|/despachantes/autenticacao;
+        # o administrador entra com o e-mail. Use legacy só com API anterior a essas rotas.
+        NEXT_PUBLIC_AUTH_MODE: ${NEXT_PUBLIC_AUTH_MODE:-edital}
     image: quimovia-front
     container_name: quimovia-front
     restart: unless-stopped

@@ -143,8 +143,8 @@ O projeto utiliza um arquivo `.env` para parametrizar credenciais, portas e cone
 | `NEXT_PUBLIC_API_URL`    | Endereço da API visto pelo navegador, gravado no build do front, só no Docker Compose com o front (opcional, padrão `http://localhost:<PORT>`)                                                                                                                   | `http://localhost:3000`                                                                                    |
 | `ADMIN_NAME`             | Nome do administrador inicial criado pelo seed (opcional)                                                                                                                                                                                                        | `Administrador do Sistema`                                                                                 |
 | `ADMIN_EMAIL`            | E-mail do administrador inicial criado pelo seed                                                                                                                                                                                                                 | `admin@quimovia.com`                                                                                       |
-| `ADMIN_LOGIN`            | Login do administrador inicial, usado pelas rotas do edital (opcional; sem ele o administrador entra só por e-mail)                                                                                                                                              | `admin`                                                                                                    |
-| `ADMIN_PASSWORD`         | Senha do administrador inicial, com ao menos 8 caracteres                                                                                                                                                                                                        | `Quimovia@2026` (padrão do `.env.example`; troque fora do ambiente local)                                  |
+| `ADMIN_LOGIN`            | Login do administrador inicial (opcional e único). O administrador entra pelo e-mail em `POST /auth/login`, pois o edital não tem rota de autenticação de administrador                                                                                          | `admin`                                                                                                    |
+| `ADMIN_PASSWORD`         | Senha do administrador inicial, com ao menos 8 caracteres. **Obrigatória**: sem ela o seed é pulado                                                                                                                                                              | `Quimovia@2026` (padrão do `.env.example`; troque fora do ambiente local)                                  |
 
 ### 8.3. Execução com Docker ou ambiente local
 
@@ -222,6 +222,27 @@ npm run start:dev
 `migrate:deploy` aplica as migrações versionadas. Use `npm run migrate:dev` ao desenvolver uma alteração no schema e criar uma nova migração. O seed não altera uma conta cujo e-mail já esteja cadastrado.
 
 ---
+
+### 8.3.1. Administrador inicial (primeira execução)
+
+O edital não tem rota de cadastro de administrador, então o primeiro é criado por **seed** (`prisma/seed.ts`). Sem ele, ninguém consegue cadastrar operadores e despachantes.
+
+1. **Defina as credenciais no `.env`** (nada fica fixo no código):
+
+   | Variável         | Obrigatória | Exemplo (`.env.example`)   |
+   | :--------------- | :---------- | :------------------------- |
+   | `ADMIN_EMAIL`    | sim         | `admin@quimovia.com`       |
+   | `ADMIN_PASSWORD` | sim (8+)    | `Quimovia@2026`            |
+   | `ADMIN_NAME`     | não         | `Administrador do Sistema` |
+   | `ADMIN_LOGIN`    | não         | `admin`                    |
+
+2. **Rode o seed:**
+   - **Docker (Opções A e A+):** automático. O container da API aplica as migrações e roda o seed a cada subida (`docker/entrypoint.sh`). Confira com `docker compose logs api`: aparece `Administrador inicial criado: ...` na primeira vez e `... já está cadastrado; nada foi alterado.` nas seguintes. Sem `ADMIN_PASSWORD`, o log avisa que o seed foi pulado.
+   - **Local (Opção B):** `npm run seed` (atalho de `npm run migrate:seed`), depois de `npm run migrate:deploy`.
+
+3. **Entre como administrador:** `POST /auth/login` com `{ "email": "<ADMIN_EMAIL>", "password": "<ADMIN_PASSWORD>" }`. No front, digite o e-mail no campo "Login". Com o token, cadastre operadores (`POST /operadores`) e despachantes (`POST /despachantes`), que entram pelas rotas do edital com `login` e `senha`.
+
+**Pode rodar quantas vezes quiser:** se o e-mail já existe, o seed não cria outro nem altera a conta (nem a senha). Para trocar a senha do administrador, use `PUT /administradores/:id`, não o `.env`.
 
 ### 8.4. Outros comandos
 
