@@ -109,7 +109,7 @@ O projeto utiliza **MySQL** porque seus dados são estruturados e possuem relaci
 
 O produto químico reúne os dados de identificação e risco. A carga registra a operação vinculada a esse produto por `productId`, com quantidade e responsável técnico. Documentos e inspeções registram as evidências da operação.
 
-O contexto de produtos químicos também gerencia lotes, com dados de recebimento e transições próprias para inspeção, disponibilidade, reserva, armazenamento e descarte. A exclusão de produtos é lógica e pode ser revertida pela operação de restauração.
+O contexto de produtos químicos também gerencia lotes, com dados de recebimento e transições próprias para inspeção, disponibilidade, reserva, armazenamento e descarte. Cada lote tem unidade e saldo (recebido, reservado, expedido e disponível). A carga pode indicar o lote (`lotId`): registrar a carga reserva a quantidade no lote, colocá-la em movimentação registra a saída e cancelar ou excluir a carga devolve a quantidade. A reserva no lote e a gravação da carga acontecem na mesma transação. Cada alteração do lote (recebimento, mudança de status, reserva, devolução e saída) fica no histórico de movimentações, consultado em `GET /chemical-products/:productId/lots/:lotId/movements`. A exclusão de produtos é lógica e pode ser revertida pela operação de restauração.
 
 A [modelagem de dados](./docs/modelagem-de-dados.md) descreve os campos, relacionamentos e registros de auditoria. O modelo implementado está no [`schema.prisma`](./prisma/schema.prisma), com alterações em [`prisma/migrations`](./prisma/migrations).
 
@@ -268,7 +268,7 @@ Para usar as rotas protegidas, faça login em `POST /auth/login` com as credenci
 | Autenticação            | `POST /auth/login` e `POST /auth/logout`.                                                                                                                            |
 | Produtos químicos       | `POST`, `GET` em `/chemical-products`; `GET`, `PATCH`, `DELETE` em `/:id`; `POST /:id/activate`, `/:id/deactivate`, `/:id/block` e `/:id/restore`.                   |
 | Documentos do produto   | `POST`, `GET` em `/chemical-products/:id/documents`; `GET`, `PATCH`, `DELETE` em `/:documentId`.                                                                     |
-| Lotes do produto        | `POST`, `GET` em `/chemical-products/:productId/lots`; `GET`, `PATCH` em `/:lotId`; ações de inspeção, reserva, armazenamento, liberação e descarte via `POST`.      |
+| Lotes do produto        | `POST`, `GET` em `/chemical-products/:productId/lots`; `GET`, `PATCH` em `/:lotId`; `GET /:lotId/movements` (histórico); ações de inspeção, reserva, armazenamento, liberação e descarte via `POST`. |
 | Cargas químicas         | `POST`, `GET` em `/chemical-shipment`; `GET`, `PATCH`, `DELETE` em `/:id`; `PATCH /:id/status`, `/:id/release`, `/:id/block`, `/:id/cancel`; `GET /:id/transitions`. |
 | Inspeções               | `POST`, `GET` em `/inspections`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                                 |
 | Documentação das cargas | `POST`, `GET` em `/shipment-documents`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                          |
