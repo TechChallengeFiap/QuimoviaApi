@@ -20,6 +20,7 @@ import { ChangeChemicalShipmentStatusUseCase } from '@/modules/chemical-shipment
 import { ReleaseChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/release-chemical-shipment.use-case.js';
 import { BlockChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/block-chemical-shipment.use-case.js';
 import { CancelChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/cancel-chemical-shipment.use-case.js';
+import { ListShipmentStatusHistoryUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/list-shipment-status-history.use-case.js';
 import { OptionalAuthGuard } from '@/modules/user/infrastructure/auth/optional-auth.guard.js';
 
 describe('ChemicalShipmentController', () => {
@@ -118,6 +119,10 @@ describe('ChemicalShipmentController', () => {
         { provide: ReleaseChemicalShipmentUseCase, useValue: releaseUseCase },
         { provide: BlockChemicalShipmentUseCase, useValue: blockUseCase },
         { provide: CancelChemicalShipmentUseCase, useValue: cancelUseCase },
+        {
+          provide: ListShipmentStatusHistoryUseCase,
+          useValue: { execute: jest.fn() },
+        },
       ],
     })
       .overrideGuard(OptionalAuthGuard)

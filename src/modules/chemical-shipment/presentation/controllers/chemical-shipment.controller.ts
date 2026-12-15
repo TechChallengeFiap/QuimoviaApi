@@ -55,6 +55,8 @@ import { ChangeChemicalShipmentStatusUseCase } from '@/modules/chemical-shipment
 import { ReleaseChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/release-chemical-shipment.use-case.js';
 import { BlockChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/block-chemical-shipment.use-case.js';
 import { CancelChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/cancel-chemical-shipment.use-case.js';
+import { ListShipmentStatusHistoryUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/list-shipment-status-history.use-case.js';
+import { ShipmentStatusChangeResponseDto } from '../dtos/shipment-status-history-response.dto.js';
 import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
 import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
@@ -85,6 +87,8 @@ export class ChemicalShipmentController {
     private readonly blockUseCase: BlockChemicalShipmentUseCase,
     @Inject(CancelChemicalShipmentUseCase)
     private readonly cancelUseCase: CancelChemicalShipmentUseCase,
+    @Inject(ListShipmentStatusHistoryUseCase)
+    private readonly statusHistoryUseCase: ListShipmentStatusHistoryUseCase,
   ) {}
 
   private static actorFrom(req?: AuthenticatedRequest | null) {
@@ -508,6 +512,35 @@ export class ChemicalShipmentController {
   ): Promise<ShipmentTransitionsResponseDto> {
     const shipment = await this.findChemicalShipmentByIdUseCase.execute(id);
     return ShipmentTransitionsResponseDto.fromEntity(shipment);
+  }
+
+  @Get(':id/status-history')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Consultar o histórico de status da carga química',
+    description:
+      'Retorna, do mais antigo ao mais recente, o registro da carga e cada mudança de status, com quem fez e quando. Disponível para todos os perfis.',
+  })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    description: 'ID da carga química',
+    example: '3f1c2a9e-8b7d-4c6e-9a1f-2b3c4d5e6f70',
+  })
+  @ApiOkResponse({
+    description: 'Histórico retornado com sucesso.',
+    type: [ShipmentStatusChangeResponseDto],
+  })
+  @ApiNotFoundResponse({
+    description: 'Carga química não encontrada.',
+  })
+  async getStatusHistory(
+    @Param('id') id: string,
+  ): Promise<ShipmentStatusChangeResponseDto[]> {
+    const history = await this.statusHistoryUseCase.execute(id);
+    return history.map((change) =>
+      ShipmentStatusChangeResponseDto.fromStatusChange(change),
+    );
   }
 
   @Patch(':id/status')
