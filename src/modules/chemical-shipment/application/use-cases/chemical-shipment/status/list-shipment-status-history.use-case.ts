@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   AUDIT_LOG_REPOSITORY,
   AuditAction,
@@ -34,8 +34,9 @@ export class ListShipmentStatusHistoryUseCase {
   constructor(
     @Inject(CHEMICAL_SHIPMENT_REPOSITORY)
     private readonly chemicalShipments: ChemicalShipmentRepository,
+    @Optional()
     @Inject(AUDIT_LOG_REPOSITORY)
-    private readonly auditLogs: AuditLogRepository,
+    private readonly auditLogs?: AuditLogRepository,
   ) {}
 
   async execute(shipmentId: string): Promise<ShipmentStatusChange[]> {
@@ -43,6 +44,11 @@ export class ListShipmentStatusHistoryUseCase {
 
     if (!shipment) {
       throw new ResourceNotFoundError('Carga Química', shipmentId);
+    }
+
+    // Como nos outros casos de uso, o módulo funciona sem a auditoria: sem ela, não há histórico.
+    if (!this.auditLogs) {
+      return [];
     }
 
     const { items } = await this.auditLogs.list({

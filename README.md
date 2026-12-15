@@ -269,7 +269,7 @@ Para usar as rotas protegidas, faça login em `POST /auth/login` com as credenci
 | Produtos químicos       | `POST`, `GET` em `/chemical-products`; `GET`, `PATCH`, `DELETE` em `/:id`; `POST /:id/activate`, `/:id/deactivate`, `/:id/block` e `/:id/restore`.                   |
 | Documentos do produto   | `POST`, `GET` em `/chemical-products/:id/documents`; `GET`, `PATCH`, `DELETE` em `/:documentId`.                                                                     |
 | Lotes do produto        | `POST`, `GET` em `/chemical-products/:productId/lots`; `GET`, `PATCH` em `/:lotId`; ações de inspeção, reserva, armazenamento, liberação e descarte via `POST`.      |
-| Cargas químicas         | `POST`, `GET` em `/chemical-shipment`; `GET`, `PATCH`, `DELETE` em `/:id`; `PATCH /:id/status`, `/:id/release`, `/:id/block`, `/:id/cancel`; `GET /:id/transitions` e `/:id/status-history`. |
+| Cargas químicas         | `POST`, `GET` em `/chemical-shipment`; `GET`, `PATCH`, `DELETE` em `/:id`; `PATCH /:id/status`, `/:id/release`, `/:id/block`, `/:id/cancel`; `GET /:id/transitions`. |
 | Inspeções               | `POST`, `GET` em `/inspections`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                                 |
 | Documentação das cargas | `POST`, `GET` em `/shipment-documents`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                          |
 | Usuários                | `POST`, `GET` em `/users`; `GET`, `PATCH`, `DELETE` em `/:id`; `POST /shippers` e `PATCH /:id/role`.                                                                 |
