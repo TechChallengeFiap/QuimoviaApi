@@ -22,6 +22,12 @@ import {
 import { AuditAction } from '@/modules/audit-log/domain/enums/audit-action.enum.js';
 import { AuditedEntity } from '@/modules/audit-log/domain/enums/audited-entity.enum.js';
 import type { ChemicalShipmentActionActor } from './create-chemical-shipment.use-case.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
+import {
+  UNIT_OF_WORK,
+  type UnitOfWork,
+} from '@/shared/application/contracts/unit-of-work.contract.js';
+import { shipmentLotReference } from './shipment-lot-reference.js';
 
 export interface UpdateChemicalShipmentInput {
   productId?: string;
@@ -33,6 +39,8 @@ export interface UpdateChemicalShipmentInput {
   origin?: string;
   destination?: string;
   entryDate?: Date | string;
+  /** Aceito apenas para conferência: o lote é definido no registro e não pode ser trocado. */
+  lotId?: string;
 }
 
 @Injectable()
@@ -44,6 +52,10 @@ export class UpdateChemicalShipmentUseCase {
     private readonly users: UserRepository,
     @Inject(CHEMICAL_PRODUCT_REPOSITORY)
     private readonly chemicalProducts: ChemicalProductRepository,
+    @Inject(LotAllocationService)
+    private readonly lotAllocation: LotAllocationService,
+    @Inject(UNIT_OF_WORK)
+    private readonly unitOfWork: UnitOfWork,
     @Optional()
     @Inject(AUDIT_LOG_RECORDER)
     private readonly auditLogs?: AuditLogRecorder,
@@ -58,6 +70,14 @@ export class UpdateChemicalShipmentUseCase {
 
     if (!existingChemicalShipment) {
       throw new ResourceNotFoundError('Carga Química', id);
+    }
+
+    const { lotId } = existingChemicalShipment;
+
+    if (input.lotId !== undefined && input.lotId !== lotId) {
+      throw new BusinessRuleError(
+        'O lote da carga é definido no registro e não pode ser trocado. Cancele a carga e registre outra com o lote correto.',
+      );
     }
 
     if (input.productId) {
@@ -122,7 +142,27 @@ export class UpdateChemicalShipmentUseCase {
       existingChemicalShipment.changeEntryDate(input.entryDate);
     }
 
-    const updated = await this.chemicalShipments.update(existingChemicalShipment);
+    // Carga com lote: se o produto, a unidade ou a quantidade mudaram, a reserva
+    // no lote é conferida e ajustada para a nova quantidade (reservando a
+    // diferença ou devolvendo o excedente) junto com a alteração da carga.
+    const affectsLot =
+      input.productId !== undefined ||
+      input.unit !== undefined ||
+      input.quantityProduct !== undefined;
+
+    const updated =
+      lotId && affectsLot
+        ? await this.unitOfWork.run(async () => {
+            await this.lotAllocation.adjustReservation({
+              lotId,
+              shipment: shipmentLotReference(existingChemicalShipment),
+              quantity: existingChemicalShipment.quantityProduct,
+              actor,
+            });
+
+            return this.chemicalShipments.update(existingChemicalShipment);
+          })
+        : await this.chemicalShipments.update(existingChemicalShipment);
 
     if (this.auditLogs) {
       let actorName = actor?.name;

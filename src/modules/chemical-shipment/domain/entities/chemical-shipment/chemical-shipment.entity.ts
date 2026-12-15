@@ -19,6 +19,8 @@ export interface CreateChemicalShipmentData {
   documentsIds: string;
   quantityProduct: number;
   code?: string;
+  /** Lote de onde a quantidade da carga é reservada. Definido no registro e não muda depois. */
+  lotId?: string | null;
   unit?: string;
   origin?: string;
   destination?: string;
@@ -40,6 +42,9 @@ export interface ChemicalShipmentProperties {
   responsibleUserId: string;
   responsibleUser?: User | null;
   documentsIds: string;
+  lotId?: string | null;
+  /** Número do lote, preenchido nas leituras para exibição. */
+  lotNumber?: string | null;
   updatedAt: Date;
   deletedAt: Date | null;
 }
@@ -68,6 +73,8 @@ export class ChemicalShipment {
   #responsibleUserId: string;
   #responsibleUser?: User | null;
   #documentsIds: string;
+  #lotId: string | null;
+  #lotNumber: string | null;
   #updatedAt: Date;
   #deletedAt: Date | null;
 
@@ -86,6 +93,8 @@ export class ChemicalShipment {
     this.#responsibleUserId = props.responsibleUserId;
     this.#responsibleUser = props.responsibleUser ?? null;
     this.#documentsIds = props.documentsIds;
+    this.#lotId = props.lotId ?? null;
+    this.#lotNumber = props.lotNumber ?? null;
     this.#updatedAt = props.updatedAt;
     this.#deletedAt = props.deletedAt;
   }
@@ -121,6 +130,7 @@ export class ChemicalShipment {
       productId: data.productId,
       responsibleUserId: data.responsibleUserId,
       documentsIds: data.documentsIds,
+      lotId: data.lotId?.trim() || null,
       quantityProduct: data.quantityProduct,
       unit,
       origin,
@@ -284,6 +294,8 @@ export class ChemicalShipment {
       responsibleUserId: properties.responsibleUserId,
       responsibleUser: properties.responsibleUser,
       documentsIds: properties.documentsIds,
+      lotId: properties.lotId ?? null,
+      lotNumber: properties.lotNumber ?? null,
       deletedAt: properties.deletedAt ?? null,
     });
   }
@@ -334,6 +346,14 @@ export class ChemicalShipment {
 
   get documentsIds(): string {
     return this.#documentsIds;
+  }
+
+  get lotId(): string | null {
+    return this.#lotId;
+  }
+
+  get lotNumber(): string | null {
+    return this.#lotNumber;
   }
 
   get updatedAt(): Date {
@@ -413,6 +433,8 @@ export class ChemicalShipment {
       responsibleUserId: this.#responsibleUserId,
       responsibleUser: this.#responsibleUser,
       documentsIds: this.#documentsIds,
+      lotId: this.#lotId,
+      lotNumber: this.#lotNumber,
       deletedAt: this.#deletedAt,
     };
   }

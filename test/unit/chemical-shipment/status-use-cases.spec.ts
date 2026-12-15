@@ -18,6 +18,9 @@ import {
 } from '@/shared/domain/errors/domain.error.js';
 import { AuditAction, AuditedEntity } from '@/modules/audit-log/public/index.js';
 import { ChemicalShipmentMock } from '../../mocks/chemical-shipment.mock.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
+import { LotRepositoryMock } from '../../mocks/lot-repository.mock.js';
+import { UnitOfWorkMock } from '../../mocks/unit-of-work.mock.js';
 import { UserRepositoryMock } from '../../mocks/user-repository.mock.js';
 import { AuditLogRecorderMock } from '../../mocks/audit-log-recorder.mock.js';
 import { ShipmentDocumentationCheckerMock } from '../../mocks/shipment-documentation-checker.mock.js';
@@ -57,6 +60,7 @@ describe('Chemical Shipment Status Use Cases', () => {
       shipmentsRepo,
       docChecker,
       usersRepo,
+      new LotAllocationService(new LotRepositoryMock()),
       auditLogs,
     );
     blockUseCase = new BlockChemicalShipmentUseCase(
@@ -67,6 +71,8 @@ describe('Chemical Shipment Status Use Cases', () => {
     startTransitUseCase = new StartShipmentTransitUseCase(
       shipmentsRepo,
       usersRepo,
+      new LotAllocationService(new LotRepositoryMock()),
+      new UnitOfWorkMock(),
       auditLogs,
     );
     completeUseCase = new CompleteChemicalShipmentUseCase(
@@ -77,6 +83,8 @@ describe('Chemical Shipment Status Use Cases', () => {
     cancelUseCase = new CancelChemicalShipmentUseCase(
       shipmentsRepo,
       usersRepo,
+      new LotAllocationService(new LotRepositoryMock()),
+      new UnitOfWorkMock(),
       auditLogs,
     );
 

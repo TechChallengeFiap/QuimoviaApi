@@ -16,6 +16,8 @@ interface ChemicalShipmentResponseDtoData {
   responsibleUserId: string;
   responsibleUser?: UserResponseDto | null;
   documentsIds: string;
+  lotId: string | null;
+  lotNumber: string | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -85,6 +87,22 @@ export class ChemicalShipmentResponseDto {
   @ApiProperty({ type: String, example: 'doc-001' })
   documentsIds: string;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'ID do lote de onde a quantidade da carga é reservada e expedida',
+    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+  })
+  lotId: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Número do lote vinculado à carga',
+    example: 'L2026-0001',
+  })
+  lotNumber: string | null;
+
   @ApiProperty({ type: Date })
   createdAt: Date;
 
@@ -114,6 +132,8 @@ export class ChemicalShipmentResponseDto {
         ? UserResponseDto.fromEntity(shipment.responsibleUser)
         : null,
       documentsIds: shipment.documentsIds,
+      lotId: shipment.lotId,
+      lotNumber: shipment.lotNumber,
       createdAt: shipment.createdAt,
       updatedAt: shipment.updatedAt,
       deletedAt: shipment.deletedAt,

@@ -45,6 +45,17 @@ export class CreateChemicalShipmentDTO {
 
   @ApiPropertyOptional({
     type: String,
+    description:
+      'ID do lote do produto de onde a carga sai. Quando informado, a quantidade é reservada no lote no registro, sai do saldo quando a carga entra em movimentação e volta ao lote se a carga for cancelada. O lote precisa ser do mesmo produto, estar AVAILABLE, na mesma unidade de medida e ter saldo disponível. Não pode ser trocado depois do registro.',
+    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+  })
+  @IsOptional()
+  @IsString({ message: 'O lotId deve ser uma string' })
+  @IsNotEmpty({ message: 'O lotId não pode estar vazio' })
+  lotId?: string;
+
+  @ApiPropertyOptional({
+    type: String,
     maxLength: 20,
     description: 'Unidade de medida da carga (ex.: kg, toneladas, m³, L)',
     example: 'toneladas',
