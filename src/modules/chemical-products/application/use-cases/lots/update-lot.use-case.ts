@@ -8,20 +8,25 @@ import { loadLotOfProduct } from './load-lot-of-product.js';
 export interface UpdateLotInput {
   lotNumber?: string;
   quantity?: number;
+  unit?: string;
 }
 
 /**
- * Corrige os dados de recebimento de um lote (número e quantidade).
+ * Corrige os dados de recebimento de um lote (número, quantidade e unidade).
  *
  * A entidade só permite isso enquanto o lote está em conferência (RECEIVED ou
- * UNDER_INSPECTION). O status nunca é alterado por aqui: cada transição tem o
- * próprio caso de uso.
+ * UNDER_INSPECTION), antes de qualquer carga poder reservar saldo. O status
+ * nunca é alterado por aqui: cada transição tem o próprio caso de uso.
  */
 @Injectable()
 export class UpdateLotUseCase {
   constructor(@Inject(LOT_REPOSITORY) private readonly lots: LotRepository) {}
 
-  async execute(chemicalProductId: string, lotId: string, input: UpdateLotInput): Promise<Lot> {
+  async execute(
+    chemicalProductId: string,
+    lotId: string,
+    input: UpdateLotInput,
+  ): Promise<Lot> {
     const lot = await loadLotOfProduct(this.lots, chemicalProductId, lotId);
 
     if (input.lotNumber !== undefined) {
@@ -30,6 +35,10 @@ export class UpdateLotUseCase {
 
     if (input.quantity !== undefined) {
       lot.changeQuantity(input.quantity);
+    }
+
+    if (input.unit !== undefined) {
+      lot.changeUnit(input.unit);
     }
 
     return this.lots.update(lot);
