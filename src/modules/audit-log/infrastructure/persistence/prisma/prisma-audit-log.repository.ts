@@ -62,6 +62,7 @@ export class PrismaAuditLogRepository implements AuditLogRepository {
     const where = {
       ...(filters.entityId ? { entityId: filters.entityId } : {}),
       ...(filters.actorId ? { actorId: filters.actorId } : {}),
+      ...(filters.actions ? { action: { in: filters.actions } } : {}),
     };
 
     const skip = (filters.page - 1) * filters.pageSize;
