@@ -15,6 +15,7 @@ import { User } from '@/modules/user/domain/entities/user.entity.js';
 import { UserRole } from '@/modules/user/domain/enums/user-role.enum.js';
 import {
   BusinessRuleError,
+  ConflictError,
   ResourceNotFoundError,
 } from '@/shared/domain/errors/domain.error.js';
 import { ChemicalProductRepositoryMock } from '../../../mocks/chemical-product-repository.mock.js';
@@ -225,4 +226,18 @@ describe('Histórico dos lotes', () => {
       );
     });
   });
+
+  it('mudar o status é recusado se uma carga mexeu no lote ao mesmo tempo', async () => {
+  const lot = await new CreateLotUseCase(products, lots, users).execute(
+    product.id,
+    { lotNumber: 'L1', quantity: 100 },
+  );
+  lots.conflictsToSimulate = 1;
+
+  await expect(
+    new QuarantineLotUseCase(lots, users).execute(product.id, lot.id),
+  ).rejects.toBeInstanceOf(ConflictError);
+  expect(lots.movements).toHaveLength(1);
+});
+
 });

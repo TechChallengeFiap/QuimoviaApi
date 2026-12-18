@@ -28,6 +28,11 @@ export class UpdateLotUseCase {
     input: UpdateLotInput,
   ): Promise<Lot> {
     const lot = await loadLotOfProduct(this.lots, chemicalProductId, lotId);
+    const before = {
+      status: lot.status,
+      reservedQuantity: lot.reservedQuantity,
+      shippedQuantity: lot.shippedQuantity,
+    };
 
     if (input.lotNumber !== undefined) {
       await this.changeLotNumber(lot, input.lotNumber);
@@ -41,7 +46,7 @@ export class UpdateLotUseCase {
       lot.changeUnit(input.unit);
     }
 
-    return this.lots.update(lot);
+    return this.lots.update(lot, { expectedState: before });
   }
 
   private async changeLotNumber(lot: Lot, lotNumber: string): Promise<void> {

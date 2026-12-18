@@ -24,16 +24,21 @@ export async function applyLotTransition(params: {
   const { lots, users, chemicalProductId, lotId, description, actor, apply } =
     params;
   const lot = await loadLotOfProduct(lots, chemicalProductId, lotId);
-  const statusBefore = lot.status;
+  const before = {
+  status: lot.status,
+  reservedQuantity: lot.reservedQuantity,
+  shippedQuantity: lot.shippedQuantity,
+  };
 
   apply(lot);
 
   const who = await resolveLotActor(users, actor);
 
   return lots.update(lot, {
+    expectedState: before,
     movement: recordLotMovement(lot, {
       type: LotMovementType.STATUS_CHANGED,
-      statusBefore,
+      statusBefore: before.status,
       description,
       ...who,
     }),
