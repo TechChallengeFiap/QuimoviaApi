@@ -21,6 +21,8 @@ import { DisposeLotUseCase } from '@/modules/chemical-products/application/use-c
 import { ExpireLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/expire-lot.use-case.js';
 import { FindLotByIdUseCase } from '@/modules/chemical-products/application/use-cases/lots/find-lot-by-id.use-case.js';
 import { ListLotsUseCase } from '@/modules/chemical-products/application/use-cases/lots/list-lots.use-case.js';
+import { ListLotMovementsUseCase } from '@/modules/chemical-products/application/use-cases/lots/list-lot-movements.use-case.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
 import { QuarantineLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/quarantine-lot.use-case.js';
 import { ReleaseLotFromQuarantineUseCase } from '@/modules/chemical-products/application/use-cases/lots/release-lot-from-quarantine.use-case.js';
 import { ReleaseLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/release-lot.use-case.js';
@@ -76,6 +78,9 @@ import { UserModule } from '@/modules/user/user.module.js';
     ReleaseLotUseCase,
     ExpireLotUseCase,
     DisposeLotUseCase,
+    ListLotMovementsUseCase,
+    // Saldo dos lotes movimentado pelas cargas
+    LotAllocationService,
     // Persistência
     {
       provide: CHEMICAL_PRODUCT_REPOSITORY,
@@ -83,6 +88,6 @@ import { UserModule } from '@/modules/user/user.module.js';
     },
     { provide: LOT_REPOSITORY, useClass: PrismaLotRepository },
   ],
-  exports: [CHEMICAL_PRODUCT_REPOSITORY, LOT_REPOSITORY],
+  exports: [CHEMICAL_PRODUCT_REPOSITORY, LOT_REPOSITORY, LotAllocationService],
 })
 export class ChemicalProductsModule {}

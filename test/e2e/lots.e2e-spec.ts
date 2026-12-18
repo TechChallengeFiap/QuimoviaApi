@@ -270,4 +270,84 @@ describe('LotsController (e2e)', () => {
     await request(app.getHttpServer()).delete(`/chemical-products/${productId}`).expect(204);
     await request(app.getHttpServer()).get(lotsUrl()).expect(404);
   });
+
+  it('informa a unidade e o saldo do lote (recebido, reservado, expedido e disponível)', async () => {
+    const withUnit = await request(app.getHttpServer())
+      .post(lotsUrl())
+      .send({ lotNumber: 'L-TON', quantity: 12.5, unit: 't' })
+      .expect(201);
+
+    expect(withUnit.body).toMatchObject({
+      quantity: 12.5,
+      unit: 't',
+      reservedQuantity: 0,
+      shippedQuantity: 0,
+      availableQuantity: 12.5,
+    });
+
+    const defaultUnit = await createLot('L-KG');
+    await request(app.getHttpServer())
+      .get(`${lotsUrl()}/${defaultUnit.id}`)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.unit).toBe('kg');
+        expect(body.availableQuantity).toBe(1500.5);
+      });
+
+    await request(app.getHttpServer())
+      .patch(`${lotsUrl()}/${defaultUnit.id}`)
+      .send({ unit: 'L' })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.unit).toBe('L');
+      });
+    await request(app.getHttpServer())
+      .post(lotsUrl())
+      .send({ lotNumber: 'L-BAD', quantity: 1, unit: 'x'.repeat(21) })
+      .expect(400);
+  });
+
+  it('lista o histórico do lote, do registro mais recente ao mais antigo', async () => {
+    const lot = await createLot();
+    await act(lot.id, 'start-inspection').expect(200);
+    await act(lot.id, 'approve').expect(200);
+    await act(lot.id, 'approve').expect(422);
+
+    const history = await request(app.getHttpServer())
+      .get(`${lotsUrl()}/${lot.id}/movements`)
+      .expect(200);
+
+    expect(history.body).toMatchObject({ total: 3, page: 1, pageSize: 20 });
+    expect(
+      history.body.items.map((item: { type: string; statusAfter: string }) => [
+        item.type,
+        item.statusAfter,
+      ]),
+    ).toEqual([
+      ['STATUS_CHANGED', 'AVAILABLE'],
+      ['STATUS_CHANGED', 'UNDER_INSPECTION'],
+      ['RECEIVED', 'RECEIVED'],
+    ]);
+    expect(history.body.items[2]).toMatchObject({
+      lotId: lot.id,
+      quantity: 1500.5,
+      statusBefore: null,
+      availableAfter: 1500.5,
+      shipmentId: null,
+      shipmentCode: null,
+      description: 'Lote recebido com 1500.5 kg.',
+    });
+
+    const paged = await request(app.getHttpServer())
+      .get(`${lotsUrl()}/${lot.id}/movements`)
+      .query({ page: 2, pageSize: 2 })
+      .expect(200);
+    expect(paged.body.items).toHaveLength(1);
+
+    await request(app.getHttpServer())
+      .get(`${lotsUrl()}/${lot.id}/movements`)
+      .query({ pageSize: 101 })
+      .expect(400);
+    await request(app.getHttpServer()).get(`${lotsUrl()}/nope/movements`).expect(404);
+  });
 });

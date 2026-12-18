@@ -16,8 +16,10 @@ import {
   AUDIT_LOG_RECORDER,
   type AuditLogRecorder,
 } from '@/modules/audit-log/public/index.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
 import { ResourceNotFoundError } from '@/shared/domain/errors/domain.error.js';
 import type { ChemicalShipmentActionActor } from '../create-chemical-shipment.use-case.js';
+import { shipmentLotReference } from '../shipment-lot-reference.js';
 import { recordShipmentStatusAudit } from './record-shipment-status-audit.helper.js';
 
 @Injectable()
@@ -29,6 +31,8 @@ export class ReleaseChemicalShipmentUseCase {
     private readonly documentation: ShipmentDocumentationChecker,
     @Inject(USER_REPOSITORY)
     private readonly users: UserRepository,
+    @Inject(LotAllocationService)
+    private readonly lotAllocation: LotAllocationService,
     @Optional()
     @Inject(AUDIT_LOG_RECORDER)
     private readonly auditLogs?: AuditLogRecorder,
@@ -46,6 +50,13 @@ export class ReleaseChemicalShipmentUseCase {
     const hasDocs = await this.documentation.hasRequiredDocumentation(shipment.id);
     const previousStatus = shipment.status;
     shipment.release(hasDocs);
+
+    // Carga com lote: só é liberada se o lote continuar em condições de uso
+    // (um lote em quarentena, vencido ou armazenado segura a carga).
+    if (shipment.lotId) {
+      await this.lotAllocation.ensureUsable(shipment.lotId, shipmentLotReference(shipment));
+    }
+
     const updated = await this.chemicalShipments.update(shipment, previousStatus);
 
     await recordShipmentStatusAudit({

@@ -11,4 +11,7 @@ export class UpdateLotDto extends PartialType(CreateLotDto) {
 
   @ApiPropertyOptional({ type: Number, example: 1480 })
   declare quantity?: number;
+
+  @ApiPropertyOptional({ type: String, example: 't', maxLength: 20 })
+  declare unit?: string;
 }

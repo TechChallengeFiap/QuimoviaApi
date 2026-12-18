@@ -1,5 +1,8 @@
 import { CreateChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/create-chemical-shipment.use-case.js';
 import { ChemicalShipmentMock } from '../../mocks/chemical-shipment.mock.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
+import { LotRepositoryMock } from '../../mocks/lot-repository.mock.js';
+import { UnitOfWorkMock } from '../../mocks/unit-of-work.mock.js';
 import { UserRepositoryMock } from '../../mocks/user-repository.mock.js';
 import { ChemicalProductRepositoryMock } from '../../mocks/chemical-product-repository.mock.js';
 import { ChemicalProduct } from '@/modules/chemical-products/domain/entities/chemical-product.entity.js';
@@ -30,6 +33,8 @@ describe('CreateChemicalShipmentUseCase', () => {
       chemicalShipments,
       users,
       chemicalProducts,
+      new LotAllocationService(new LotRepositoryMock()),
+      new UnitOfWorkMock(),
     );
 
     await chemicalProducts.create(

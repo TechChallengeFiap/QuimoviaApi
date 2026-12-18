@@ -1,5 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/shared/infrastructure/persistence/prisma/prisma.service.js';
+import { currentPrismaTransaction } from '@/shared/infrastructure/persistence/prisma/prisma-unit-of-work.js';
+import type { Prisma } from '@/generated/prisma/client.js';
 import type {
   ChemicalShipmentModel as PersistedChemicalShipment,
   UserModel as PersistedUser,
@@ -22,6 +24,7 @@ import {
 
 type PersistedChemicalShipmentWithRelations = PersistedChemicalShipment & {
   responsibleUser?: PersistedUser | null;
+  lot?: { lotNumber: string } | null;
 };
 
 @Injectable()
@@ -32,10 +35,15 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
     @Inject(PrismaService) private readonly prismaService: PrismaService,
   ) {}
 
+  /** Dentro de uma unidade de trabalho, lê e grava pela transação dela. */
+  private get db(): Prisma.TransactionClient {
+    return currentPrismaTransaction() ?? this.prismaService;
+  }
+
   async create(chemicalShipment: ChemicalShipment): Promise<ChemicalShipment> {
     try {
       const createdChemicalShipment =
-        await this.prismaService.chemicalShipment.create({
+        await this.db.chemicalShipment.create({
           data: {
             id: chemicalShipment.id,
             code: chemicalShipment.code,
@@ -50,7 +58,9 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
             entryDate: chemicalShipment.entryDate,
             responsibleUserId: chemicalShipment.responsibleUserId,
             documentsIds: chemicalShipment.documentsIds,
+            lotId: chemicalShipment.lotId,
           },
+          include: { lot: { select: { lotNumber: true } } },
         });
 
       return PrismaChemicalShipmentRepository.toDomain(createdChemicalShipment);
@@ -85,15 +95,16 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
       };
 
       const [items, total] = await Promise.all([
-        this.prismaService.chemicalShipment.findMany({
+        this.db.chemicalShipment.findMany({
           where,
           take: pageSize,
           skip: (page - 1) * pageSize,
           include: {
             responsibleUser: true,
+            lot: { select: { lotNumber: true } },
           },
         }),
-        this.prismaService.chemicalShipment.count({
+        this.db.chemicalShipment.count({
           where,
         }),
       ]);
@@ -117,10 +128,11 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
 
   async findById(id: string): Promise<ChemicalShipment | null> {
     try {
-      const record = await this.prismaService.chemicalShipment.findUnique({
+      const record = await this.db.chemicalShipment.findUnique({
         where: { id },
         include: {
           responsibleUser: true,
+          lot: { select: { lotNumber: true } },
         },
       });
 
@@ -136,10 +148,11 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
 
   async findByCode(code: string): Promise<ChemicalShipment | null> {
     try {
-      const record = await this.prismaService.chemicalShipment.findFirst({
+      const record = await this.db.chemicalShipment.findFirst({
         where: { code, deletedAt: null },
         include: {
           responsibleUser: true,
+          lot: { select: { lotNumber: true } },
         },
       });
 
@@ -163,7 +176,7 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
           ? expectedPreviousStatus
           : [expectedPreviousStatus];
 
-        const result = await this.prismaService.chemicalShipment.updateMany({
+        const result = await this.db.chemicalShipment.updateMany({
           where: {
             id: chemicalShipment.id,
             status: { in: allowedStatuses },
@@ -185,7 +198,7 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
         });
 
         if (result.count === 0) {
-          const current = await this.prismaService.chemicalShipment.findUnique({
+          const current = await this.db.chemicalShipment.findUnique({
             where: { id: chemicalShipment.id },
           });
 
@@ -199,10 +212,11 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
         }
 
         const reloaded =
-          await this.prismaService.chemicalShipment.findUniqueOrThrow({
+          await this.db.chemicalShipment.findUniqueOrThrow({
             where: { id: chemicalShipment.id },
             include: {
               responsibleUser: true,
+              lot: { select: { lotNumber: true } },
             },
           });
 
@@ -210,7 +224,7 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
       }
 
       const updatedChemicalShipment =
-        await this.prismaService.chemicalShipment.update({
+        await this.db.chemicalShipment.update({
           where: { id: chemicalShipment.id },
           data: {
             id: chemicalShipment.id,
@@ -229,6 +243,7 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
           },
           include: {
             responsibleUser: true,
+            lot: { select: { lotNumber: true } },
           },
         });
 
@@ -252,7 +267,7 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
 
   async delete(id: string): Promise<void> {
     try {
-      await this.prismaService.chemicalShipment.update({
+      await this.db.chemicalShipment.update({
         where: { id },
         data: {
           deletedAt: new Date(),
@@ -297,6 +312,8 @@ export class PrismaChemicalShipmentRepository implements ChemicalShipmentReposit
           })
         : null,
       documentsIds: chemicalShipment.documentsIds,
+      lotId: chemicalShipment.lotId,
+      lotNumber: chemicalShipment.lot?.lotNumber ?? null,
       deletedAt: chemicalShipment.deletedAt ?? null,
     });
   }

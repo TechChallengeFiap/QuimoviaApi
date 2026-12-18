@@ -24,6 +24,12 @@ import {
 } from '@/modules/audit-log/application/contracts/audit-log-recorder.contract.js';
 import { AuditAction } from '@/modules/audit-log/domain/enums/audit-action.enum.js';
 import { AuditedEntity } from '@/modules/audit-log/domain/enums/audited-entity.enum.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
+import {
+  UNIT_OF_WORK,
+  type UnitOfWork,
+} from '@/shared/application/contracts/unit-of-work.contract.js';
+import { shipmentLotReference } from './shipment-lot-reference.js';
 
 export interface ChemicalShipmentActionActor {
   id: string;
@@ -41,6 +47,10 @@ export class CreateChemicalShipmentUseCase {
     private readonly userRepository: UserRepository,
     @Inject(CHEMICAL_PRODUCT_REPOSITORY)
     private readonly chemicalProductRepository: ChemicalProductRepository,
+    @Inject(LotAllocationService)
+    private readonly lotAllocation: LotAllocationService,
+    @Inject(UNIT_OF_WORK)
+    private readonly unitOfWork: UnitOfWork,
     @Optional()
     @Inject(AUDIT_LOG_RECORDER)
     private readonly auditLogs?: AuditLogRecorder,
@@ -65,7 +75,22 @@ export class CreateChemicalShipmentUseCase {
       }
 
       const chemicalShipment = ChemicalShipment.create(input);
-      const created = await this.chemicalShipmentRepository.create(chemicalShipment);
+      const { lotId } = chemicalShipment;
+      // Carga com lote: a reserva da quantidade no lote e o registro da carga
+      // valem juntos. Sem saldo, ou com o lote vencido, em quarentena ou de
+      // outro produto, a carga não é registrada.
+      const created = lotId
+        ? await this.unitOfWork.run(async () => {
+            await this.lotAllocation.reserve({
+              lotId,
+              shipment: shipmentLotReference(chemicalShipment),
+              quantity: chemicalShipment.quantityProduct,
+              actor: actor ?? { id: responsibleUser.id, name: responsibleUser.name },
+            });
+
+            return this.chemicalShipmentRepository.create(chemicalShipment);
+          })
+        : await this.chemicalShipmentRepository.create(chemicalShipment);
 
       if (this.auditLogs) {
         let actorName = actor?.name;
@@ -92,6 +117,7 @@ export class CreateChemicalShipmentUseCase {
             origin: created.origin,
             destination: created.destination,
             status: created.status,
+            lotId: created.lotId,
           },
         });
       }

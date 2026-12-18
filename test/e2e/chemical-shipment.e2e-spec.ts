@@ -22,6 +22,10 @@ import {
   ChemicalShipmentRepository,
 } from '@/modules/chemical-shipment/domain/repositories/chemical-shipment.repository.js';
 import { ChemicalShipmentMock } from '../mocks/chemical-shipment.mock.js';
+import { LOT_REPOSITORY } from '@/modules/chemical-products/domain/repositories/lot.repository.js';
+import { LotRepositoryMock } from '../mocks/lot-repository.mock.js';
+import { UNIT_OF_WORK } from '@/shared/application/contracts/unit-of-work.contract.js';
+import { UnitOfWorkMock } from '../mocks/unit-of-work.mock.js';
 import {
   SHIPMENT_DOCUMENT_REPOSITORY,
   ShipmentDocumentRepository,
@@ -87,6 +91,10 @@ describe('ChemicalShipmentController (e2e)', () => {
       .useClass(ChemicalProductRepositoryMock)
       .overrideProvider(CHEMICAL_SHIPMENT_REPOSITORY)
       .useClass(ChemicalShipmentMock)
+      .overrideProvider(LOT_REPOSITORY)
+      .useClass(LotRepositoryMock)
+      .overrideProvider(UNIT_OF_WORK)
+      .useClass(UnitOfWorkMock)
       .overrideProvider(SHIPMENT_DOCUMENT_REPOSITORY)
       .useClass(ShipmentDocumentRepositoryMock)
       .overrideProvider(AUDIT_LOG_REPOSITORY)
@@ -178,6 +186,7 @@ describe('ChemicalShipmentController (e2e)', () => {
       destination: string;
       entryDate: string;
       documentsIds: string;
+      lotId: string | null;
       status: StatusShipment;
       createdAt: string;
       updatedAt: string;
@@ -778,6 +787,204 @@ describe('ChemicalShipmentController (e2e)', () => {
 
       // Consulta subsequente retorna 404
       await api().get(`/chemical-shipment/${created.id}`).expect(404);
+    });
+  });
+
+  describe('Cargas e lotes — reserva, saída e devolução da quantidade', () => {
+    async function createAvailableLot(quantity = 100, lotNumber = 'L2026-0001') {
+      const lotsUrl = `/chemical-products/${activeProduct.id}/lots`;
+      const created = await api().post(lotsUrl).send({ lotNumber, quantity }).expect(201);
+      const lotId = created.body.id as string;
+
+      await api().post(`${lotsUrl}/${lotId}/start-inspection`).expect(200);
+      await api().post(`${lotsUrl}/${lotId}/approve`).expect(200);
+
+      return { id: lotId, url: `${lotsUrl}/${lotId}` };
+    }
+
+    async function lotBalance(lotUrl: string) {
+      const response = await api().get(lotUrl).expect(200);
+
+      return response.body as {
+        status: string;
+        reservedQuantity: number;
+        shippedQuantity: number;
+        availableQuantity: number;
+        reservedForOperationId: string | null;
+      };
+    }
+
+    async function approveShipment(shipmentId: string) {
+      await documents.create(
+        ShipmentDocument.create(
+          createShipmentDocumentData({
+            shipmentId,
+            attachments: [createAttachmentData({ expiresAt: null })],
+          }),
+        ),
+      );
+      for (const status of [
+        StatusShipment.ANALYZING,
+        StatusShipment.INSPECTION,
+        StatusShipment.APPROVED,
+      ]) {
+        await api().patch(`/chemical-shipment/${shipmentId}/status`).send({ status }).expect(200);
+      }
+    }
+
+    it('reserva no registro, expede na movimentação e registra tudo no histórico do lote', async () => {
+      const lot = await createAvailableLot();
+
+      const shipment = await createValidShipment({ quantityProduct: 40, lotId: lot.id });
+
+      expect(shipment).toMatchObject({ lotId: lot.id });
+      expect(await lotBalance(lot.url)).toMatchObject({
+        status: 'AVAILABLE',
+        reservedQuantity: 40,
+        shippedQuantity: 0,
+        availableQuantity: 60,
+      });
+
+      await approveShipment(shipment.id);
+      expect((await lotBalance(lot.url)).reservedQuantity).toBe(40);
+
+      await api()
+        .patch(`/chemical-shipment/${shipment.id}/status`)
+        .send({ status: StatusShipment.IN_TRANSIT })
+        .expect(200);
+
+      expect(await lotBalance(lot.url)).toMatchObject({
+        reservedQuantity: 0,
+        shippedQuantity: 40,
+        availableQuantity: 60,
+      });
+
+      const history = await api().get(`${lot.url}/movements`).expect(200);
+      const fromShipment = history.body.items.filter(
+        (item: { shipmentId: string | null }) => item.shipmentId === shipment.id,
+      );
+
+      expect(
+        fromShipment.map((item: { type: string; quantity: number }) => [item.type, item.quantity]),
+      ).toEqual([
+        ['SHIPPED', 40],
+        ['RESERVED', 40],
+      ]);
+      expect(fromShipment[0]).toMatchObject({
+        shipmentCode: shipment.code,
+        availableAfter: 60,
+        actorName: expect.any(String),
+      });
+    });
+
+    it('devolve a quantidade ao lote quando a carga é cancelada', async () => {
+      const lot = await createAvailableLot();
+      const shipment = await createValidShipment({ quantityProduct: 100, lotId: lot.id });
+
+      expect(await lotBalance(lot.url)).toMatchObject({
+        status: 'RESERVED',
+        availableQuantity: 0,
+        reservedForOperationId: shipment.code,
+      });
+
+      await api().patch(`/chemical-shipment/${shipment.id}/cancel`).send({}).expect(200);
+
+      expect(await lotBalance(lot.url)).toMatchObject({
+        status: 'AVAILABLE',
+        reservedQuantity: 0,
+        availableQuantity: 100,
+        reservedForOperationId: null,
+      });
+    });
+
+    it('ajusta a reserva quando a quantidade da carga é alterada e devolve tudo na remoção', async () => {
+      const lot = await createAvailableLot();
+      const shipment = await createValidShipment({ quantityProduct: 40, lotId: lot.id });
+
+      await api()
+        .patch(`/chemical-shipment/${shipment.id}`)
+        .send({ quantityProduct: 65.5 })
+        .expect(200);
+      expect((await lotBalance(lot.url)).reservedQuantity).toBe(65.5);
+
+      await api()
+        .patch(`/chemical-shipment/${shipment.id}`)
+        .send({ quantityProduct: 100.001 })
+        .expect(422);
+      expect((await lotBalance(lot.url)).reservedQuantity).toBe(65.5);
+
+      await api().delete(`/chemical-shipment/${shipment.id}`).expect(200);
+      expect(await lotBalance(lot.url)).toMatchObject({
+        reservedQuantity: 0,
+        availableQuantity: 100,
+      });
+    });
+
+    it('barra quantidade indisponível, lote em quarentena, lote inexistente e troca de lote (sem registrar a carga)', async () => {
+      const lot = await createAvailableLot();
+      await createValidShipment({ quantityProduct: 70, lotId: lot.id });
+
+      const insufficient = await api()
+        .post('/chemical-shipment')
+        .send({
+          productId: activeProduct.id,
+          responsibleUserId: responsibleUser.id,
+          quantityProduct: 30.5,
+          documentsIds: 'doc-001',
+          lotId: lot.id,
+        })
+        .expect(422);
+      expect(insufficient.body.message).toContain('Quantidade indisponível');
+
+      await api()
+        .post('/chemical-shipment')
+        .send({
+          productId: activeProduct.id,
+          responsibleUserId: responsibleUser.id,
+          quantityProduct: 10,
+          documentsIds: 'doc-001',
+          lotId: 'lote-inexistente',
+        })
+        .expect(404);
+
+      const quarantined = await createAvailableLot(50, 'L2026-0002');
+      await api().post(`${quarantined.url}/quarantine`).expect(200);
+      const blocked = await api()
+        .post('/chemical-shipment')
+        .send({
+          productId: activeProduct.id,
+          responsibleUserId: responsibleUser.id,
+          quantityProduct: 10,
+          documentsIds: 'doc-001',
+          lotId: quarantined.id,
+        })
+        .expect(422);
+      expect(blocked.body.message).toContain('QUARANTINED');
+
+      const listed = await api().get('/chemical-shipment').expect(200);
+      expect(listed.body.total).toBe(1);
+
+      const existing = listed.body.items[0] as { id: string };
+      const swap = await api()
+        .patch(`/chemical-shipment/${existing.id}`)
+        .send({ lotId: quarantined.id })
+        .expect(422);
+      expect(swap.body.message).toContain('não pode ser trocado');
+    });
+
+    it('segura a movimentação da carga quando o lote entra em quarentena depois da reserva', async () => {
+      const lot = await createAvailableLot();
+      const shipment = await createValidShipment({ quantityProduct: 40, lotId: lot.id });
+      await approveShipment(shipment.id);
+      await api().post(`${lot.url}/quarantine`).expect(200);
+
+      const blocked = await api()
+        .patch(`/chemical-shipment/${shipment.id}/status`)
+        .send({ status: StatusShipment.IN_TRANSIT })
+        .expect(422);
+
+      expect(blocked.body.message).toContain('QUARANTINED');
+      expect(await lotBalance(lot.url)).toMatchObject({ reservedQuantity: 40, shippedQuantity: 0 });
     });
   });
 });
