@@ -734,6 +734,51 @@ describe('ChemicalShipmentController (e2e)', () => {
     });
   });
 
+  describe('GET /chemical-shipment/:id/status-history — Histórico de Status', () => {
+    it('lista o registro e as mudanças de status em ordem, sem misturar outras edições', async () => {
+      const created = await createValidShipment();
+      await createValidShipment();
+      const path = `/chemical-shipment/${created.id}`;
+
+      await api().patch(`${path}/status`).send({ status: 'ANALYZING' });
+      await api().patch(path).send({ quantityProduct: 10 }).expect(200);
+      await api().patch(`${path}/cancel`).expect(200);
+
+      const { body } = await api().get(`${path}/status-history`).expect(200);
+
+      expect(body).toEqual(
+        [
+          { from: null, to: 'REGISTERED' },
+          { from: 'REGISTERED', to: 'ANALYZING' },
+          { from: 'ANALYZING', to: 'CANCELLED' },
+        ].map((change) => ({
+          ...change,
+          actorName: 'Administrador do Sistema',
+          changedAt: expect.any(String),
+        })),
+      );
+    });
+
+    it('uma mudança recusada não entra no histórico', async () => {
+      const created = await createValidShipment();
+      const path = `/chemical-shipment/${created.id}`;
+
+      await api()
+        .patch(`${path}/status`)
+        .send({ status: 'COMPLETED' })
+        .expect(422);
+
+      const { body } = await api().get(`${path}/status-history`).expect(200);
+      expect(body).toHaveLength(1);
+    });
+
+    it('responde 404 para uma carga inexistente', async () => {
+      await api()
+        .get(`/chemical-shipment/${randomUUID()}/status-history`)
+        .expect(404);
+    });
+  });
+
   describe('DELETE /chemical-shipment/:id — Exclusão Lógica', () => {
     it('realiza a remoção lógica da carga com sucesso', async () => {
       const created = await createValidShipment();

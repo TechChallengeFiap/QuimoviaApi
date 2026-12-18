@@ -120,6 +120,7 @@ Os documentos do produto são gerenciados em `/chemical-products/:id/documents`,
 - `GET /chemical-shipment` — Lista cargas químicas com paginação e filtros (`status`, `productId`, `responsibleUserId`, `documentsIds`).
 - `GET /chemical-shipment/:id` — Retorna os detalhes de uma carga química pelo ID.
 - `GET /chemical-shipment/:id/transitions` — Consulta as opções de transição válidas para o status atual da carga.
+- `GET /chemical-shipment/:id/status-history` — Histórico de status da carga, do registro à última mudança, com quem fez e quando. Lido da auditoria e aberto a todos os perfis.
 - `PATCH /chemical-shipment/:id` — Atualiza o produto químico associado, o responsável técnico, a referência documental e a quantidade da carga. Permitido nos status `REGISTERED` e `ANALYZING`.
 - `PATCH /chemical-shipment/:id/status` — Altera o status da carga respeitando as transições permitidas.
 - `PATCH /chemical-shipment/:id/release` — Libera a carga química (`APPROVED`), consultando a documentação associada à carga.

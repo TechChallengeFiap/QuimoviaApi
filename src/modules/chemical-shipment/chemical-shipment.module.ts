@@ -15,6 +15,7 @@ import { StartShipmentTransitUseCase } from './application/use-cases/chemical-sh
 import { CompleteChemicalShipmentUseCase } from './application/use-cases/chemical-shipment/status/complete-chemical-shipment.use-case.js';
 import { CancelChemicalShipmentUseCase } from './application/use-cases/chemical-shipment/status/cancel-chemical-shipment.use-case.js';
 import { ChangeChemicalShipmentStatusUseCase } from './application/use-cases/chemical-shipment/status/change-chemical-shipment-status.use-case.js';
+import { ListShipmentStatusHistoryUseCase } from './application/use-cases/chemical-shipment/status/list-shipment-status-history.use-case.js';
 
 import { UserModule } from '@/modules/user/user.module.js';
 import { AuthModule } from '@/modules/user/auth.module.js';
@@ -43,6 +44,7 @@ import { DocumentComplianceModule } from '@/modules/document-compliance/public/i
     CompleteChemicalShipmentUseCase,
     CancelChemicalShipmentUseCase,
     ChangeChemicalShipmentStatusUseCase,
+    ListShipmentStatusHistoryUseCase,
     {
       provide: CHEMICAL_SHIPMENT_REPOSITORY,
       useClass: PrismaChemicalShipmentRepository,

@@ -1,10 +1,13 @@
 import { AuditLogEntry } from '@/modules/audit-log/domain/entities/audit-log-entry.entity.js';
+import { AuditAction } from '@/modules/audit-log/domain/enums/audit-action.enum.js';
 import { AuditedEntity } from '@/modules/audit-log/domain/enums/audited-entity.enum.js';
 
 export interface AuditLogSearchFilters {
   entityType: AuditedEntity;
   entityId?: string;
   actorId?: string;
+  /** Só os registros destas ações. */
+  actions?: AuditAction[];
   page: number;
   pageSize: number;
 }

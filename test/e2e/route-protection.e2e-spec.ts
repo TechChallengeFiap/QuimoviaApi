@@ -54,6 +54,7 @@ const READ_ROUTES: Route[] = [
   { method: 'get', path: `/chemical-products/${ID}/documents` },
   { method: 'get', path: '/chemical-shipment' },
   { method: 'get', path: `/chemical-shipment/${ID}/transitions` },
+  { method: 'get', path: `/chemical-shipment/${ID}/status-history` },
   { method: 'get', path: '/shipment-documents' },
   { method: 'get', path: '/inspections' },
   { method: 'get', path: '/users' },
