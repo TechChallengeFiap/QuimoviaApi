@@ -2,6 +2,9 @@ import { DeleteChemicalShipmentUseCase } from '@/modules/chemical-shipment/appli
 import { ChemicalShipment } from '@/modules/chemical-shipment/domain/entities/chemical-shipment/chemical-shipment.entity.js';
 import { ResourceNotFoundError } from '@/shared/domain/errors/domain.error.js';
 import { ChemicalShipmentMock } from '../../mocks/chemical-shipment.mock.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
+import { LotRepositoryMock } from '../../mocks/lot-repository.mock.js';
+import { UnitOfWorkMock } from '../../mocks/unit-of-work.mock.js';
 
 describe('DeleteChemicalShipmentUseCase', () => {
   let chemicalShipments: ChemicalShipmentMock;
@@ -9,7 +12,11 @@ describe('DeleteChemicalShipmentUseCase', () => {
 
   beforeEach(() => {
     chemicalShipments = new ChemicalShipmentMock();
-    useCase = new DeleteChemicalShipmentUseCase(chemicalShipments);
+    useCase = new DeleteChemicalShipmentUseCase(
+      chemicalShipments,
+      new LotAllocationService(new LotRepositoryMock()),
+      new UnitOfWorkMock(),
+    );
   });
 
   it('deve lançar ResourceNotFoundError quando a carga química não for encontrada', async () => {

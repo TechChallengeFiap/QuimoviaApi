@@ -1,5 +1,6 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
+import { AuthenticateByLoginUseCase } from '@/modules/user/application/use-cases/auth/authenticate-by-login.use-case.js';
 import { LoginUseCase } from '@/modules/user/application/use-cases/auth/login.use-case.js';
 import { LogoutUseCase } from '@/modules/user/application/use-cases/auth/logout.use-case.js';
 import { ValidateSessionUseCase } from '@/modules/user/application/use-cases/auth/validate-session.use-case.js';
@@ -38,6 +39,7 @@ import { UserModule } from '@/modules/user/user.module.js';
   controllers: [AuthController],
   providers: [
     LoginUseCase,
+    AuthenticateByLoginUseCase,
     LogoutUseCase,
     ValidateSessionUseCase,
     { provide: AUTH_CONFIG, useFactory: () => loadAuthConfig() },
@@ -53,6 +55,14 @@ import { UserModule } from '@/modules/user/user.module.js';
     RolesGuard,
     OptionalAuthGuard,
   ],
-  exports: [AuthGuard, RolesGuard, OptionalAuthGuard, ValidateSessionUseCase],
+  exports: [
+    AuthGuard,
+    RolesGuard,
+    OptionalAuthGuard,
+    ValidateSessionUseCase,
+    // Usado pelas rotas de autenticação do edital (operadores e despachantes),
+    // que vivem no UserModule.
+    AuthenticateByLoginUseCase,
+  ],
 })
 export class AuthModule {}

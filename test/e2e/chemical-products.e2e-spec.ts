@@ -14,6 +14,7 @@ import { DomainExceptionFilter } from '@/shared/presentation/filters/domain-exce
 import { ChemicalProductRepositoryMock } from '../mocks/chemical-product-repository.mock.js';
 import { LotRepositoryMock } from '../mocks/lot-repository.mock.js';
 import { SessionRepositoryMock } from '../mocks/session-repository.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 import { UserRepositoryMock } from '../mocks/user-repository.mock.js';
 import { TEST_AUTH_CONFIG } from '../mocks/auth-config.mock.js';
 
@@ -63,7 +64,7 @@ describe('ChemicalProductsController (e2e)', () => {
       }),
     );
     app.useGlobalFilters(new DomainExceptionFilter(app.get(HttpAdapterHost)));
-    await app.init();
+    await startTestApp(app);
 
     users = app.get<UserRepositoryMock>(USER_REPOSITORY);
     responsibleUser = await users.create(
@@ -287,11 +288,26 @@ describe('ChemicalProductsController (e2e)', () => {
       .expect(404);
   });
 
-  it('não existe mais o endpoint genérico de status', async () => {
+  it('altera o status do produto via PATCH /:id/status e rejeita status inválido', async () => {
     const created = await createProduct();
+
+    for (const status of ['ACTIVE', 'INACTIVE', 'BLOCKED', 'ACTIVE']) {
+      await request(app.getHttpServer())
+        .patch(`/chemical-products/${created.id}/status`)
+        .send({ status })
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body.status).toBe(status);
+        });
+    }
 
     await request(app.getHttpServer())
       .patch(`/chemical-products/${created.id}/status`)
+      .send({ status: 'UNDER_ANALYSIS' })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .patch('/chemical-products/id-inexistente/status')
       .send({ status: 'ACTIVE' })
       .expect(404);
   });

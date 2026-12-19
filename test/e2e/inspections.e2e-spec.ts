@@ -13,6 +13,7 @@ import { CHEMICAL_SHIPMENT_REPOSITORY } from '@/modules/chemical-shipment/domain
 import { USER_REPOSITORY } from '@/modules/user/domain/repositories/user.repository.js';
 import { AUTH_CONFIG } from '@/modules/user/infrastructure/auth/auth.config.js';
 import { ChemicalShipmentMock } from '../mocks/chemical-shipment.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 import { UserRepositoryMock } from '../mocks/user-repository.mock.js';
 import { TEST_AUTH_CONFIG } from '../mocks/auth-config.mock.js';
 import { ChemicalShipment } from '@/modules/chemical-shipment/domain/entities/chemical-shipment/chemical-shipment.entity.js';
@@ -96,7 +97,7 @@ describe('InspectionsController (e2e)', () => {
       }),
     );
     app.useGlobalFilters(new DomainExceptionFilter(app.get(HttpAdapterHost)));
-    await app.init();
+    await startTestApp(app);
   });
 
   afterEach(async () => {

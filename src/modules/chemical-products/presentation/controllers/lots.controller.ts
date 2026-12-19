@@ -12,6 +12,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseFilters,
 } from '@nestjs/common';
 import {
@@ -35,6 +36,7 @@ import { DisposeLotUseCase } from '@/modules/chemical-products/application/use-c
 import { ExpireLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/expire-lot.use-case.js';
 import { FindLotByIdUseCase } from '@/modules/chemical-products/application/use-cases/lots/find-lot-by-id.use-case.js';
 import { ListLotsUseCase } from '@/modules/chemical-products/application/use-cases/lots/list-lots.use-case.js';
+import { ListLotMovementsUseCase } from '@/modules/chemical-products/application/use-cases/lots/list-lot-movements.use-case.js';
 import { QuarantineLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/quarantine-lot.use-case.js';
 import { ReleaseLotFromQuarantineUseCase } from '@/modules/chemical-products/application/use-cases/lots/release-lot-from-quarantine.use-case.js';
 import { ReleaseLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/release-lot.use-case.js';
@@ -46,15 +48,20 @@ import { WithdrawLotFromStorageUseCase } from '@/modules/chemical-products/appli
 import { LotStatus } from '@/modules/chemical-products/domain/enums/lot-status.enum.js';
 import { ApiStatusTransition } from '@/modules/chemical-products/presentation/decorators/api-status-transition.decorator.js';
 import { CreateLotDto } from '@/modules/chemical-products/presentation/dtos/create-lot.dto.js';
+import { ListLotMovementsQueryDto } from '@/modules/chemical-products/presentation/dtos/list-lot-movements-query.dto.js';
 import { ListLotsQueryDto } from '@/modules/chemical-products/presentation/dtos/list-lots-query.dto.js';
+import { LotMovementPageResponseDto } from '@/modules/chemical-products/presentation/dtos/lot-movement-page-response.dto.js';
 import { LotPageResponseDto } from '@/modules/chemical-products/presentation/dtos/lot-page-response.dto.js';
 import { LotResponseDto } from '@/modules/chemical-products/presentation/dtos/lot-response.dto.js';
 import { ReleaseLotDto } from '@/modules/chemical-products/presentation/dtos/release-lot.dto.js';
 import { ReserveLotDto } from '@/modules/chemical-products/presentation/dtos/reserve-lot.dto.js';
 import { UpdateLotDto } from '@/modules/chemical-products/presentation/dtos/update-lot.dto.js';
+import type { AuthenticatedRequest } from '@/modules/user/infrastructure/auth/authenticated-request.js';
 import { DomainError } from '@/shared/domain/errors/domain.error.js';
 import { DomainExceptionFilter } from '@/shared/presentation/filters/domain-exception.filter.js';
 import { validationPipeFor } from '@/shared/presentation/pipes/validation.pipe.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
 const PRODUCT_ID_PARAM = {
   name: 'productId',
@@ -87,6 +94,7 @@ const LOT_PARAMS = [PRODUCT_ID_PARAM, LOT_ID_PARAM];
 const LOT_NOT_FOUND = 'Produto químico ou lote não encontrado, ou o lote não pertence ao produto.';
 
 @ApiTags('Lotes dos Produtos Químicos')
+@ApiRequiresAuthentication()
 @Controller('chemical-products/:productId/lots')
 @UseFilters(DomainExceptionFilter)
 export class LotsController {
@@ -112,9 +120,12 @@ export class LotsController {
     @Inject(ReleaseLotUseCase) private readonly releaseLot: ReleaseLotUseCase,
     @Inject(ExpireLotUseCase) private readonly expireLot: ExpireLotUseCase,
     @Inject(DisposeLotUseCase) private readonly disposeLot: DisposeLotUseCase,
+    @Inject(ListLotMovementsUseCase)
+    private readonly listLotMovements: ListLotMovementsUseCase,
   ) {}
 
   @Post()
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Registra o recebimento de um lote',
@@ -128,7 +139,7 @@ export class LotsController {
     examples: {
       padrao: {
         summary: 'Exemplo de payload válido',
-        value: { lotNumber: 'L2026-0001', quantity: 1500.5 },
+        value: { lotNumber: 'L2026-0001', quantity: 1500.5, unit: 'kg' },
       },
     },
   })
@@ -176,9 +187,10 @@ export class LotsController {
   async create(
     @Param('productId') productId: string,
     @Body(validationPipeFor(CreateLotDto)) dto: CreateLotDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
     try {
-      const lot = await this.createLot.execute(productId, dto);
+      const lot = await this.createLot.execute(productId, dto, LotsController.actorOf(req));
       return LotResponseDto.fromEntity(lot);
     } catch (error) {
       this.handleError(error, `o registro de lote do produto químico ${productId}`);
@@ -270,12 +282,67 @@ export class LotsController {
     }
   }
 
+  @Get(':lotId/movements')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Lista o histórico de um lote',
+    description:
+      'Retorna, do mais recente ao mais antigo, o recebimento do lote, as mudanças de status e a quantidade que cada carga reservou (RESERVED), devolveu (RETURNED) ou expediu (SHIPPED), com o saldo disponível depois de cada registro.',
+  })
+  @ApiParam(PRODUCT_ID_PARAM)
+  @ApiParam(LOT_ID_PARAM)
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: 'Número da página desejada',
+    example: 1,
+  })
+  @ApiQuery({
+    name: 'pageSize',
+    required: false,
+    type: Number,
+    description: 'Quantidade de registros por página (máximo 100)',
+    example: 20,
+  })
+  @ApiOkResponse({
+    description: 'Histórico do lote retornado com sucesso.',
+    type: LotMovementPageResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Paginação inválida.',
+    schema: {
+      example: {
+        message: ['pageSize must not be greater than 100'],
+        error: 'Bad Request',
+        statusCode: HttpStatus.BAD_REQUEST,
+      },
+    },
+  })
+  @ApiNotFoundResponse({ description: LOT_NOT_FOUND, schema: { example: LOT_NOT_FOUND_EXAMPLE } })
+  @ApiInternalServerErrorResponse({
+    description: 'Erro interno do servidor ao processar o histórico do lote.',
+  })
+  async movements(
+    @Param('productId') productId: string,
+    @Param('lotId') lotId: string,
+    @Query(validationPipeFor(ListLotMovementsQueryDto)) query: ListLotMovementsQueryDto,
+  ): Promise<LotMovementPageResponseDto> {
+    try {
+      const page = await this.listLotMovements.execute(productId, lotId, query);
+      return LotMovementPageResponseDto.fromPage(page);
+    } catch (error) {
+      this.handleError(error, `o histórico do lote ${lotId}`);
+    }
+  }
+
   @Patch(':lotId')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Corrige os dados de recebimento de um lote',
     description:
-      'Altera o número e/ou a quantidade do lote. Permitido apenas enquanto o lote está em conferência (RECEIVED ou UNDER_INSPECTION). O status possui endpoints próprios.',
+      'Altera o número, a quantidade e/ou a unidade do lote. Permitido apenas enquanto o lote está em conferência (RECEIVED ou UNDER_INSPECTION). O status possui endpoints próprios.',
   })
   @ApiParam(PRODUCT_ID_PARAM)
   @ApiParam(LOT_ID_PARAM)
@@ -337,6 +404,7 @@ export class LotsController {
   }
 
   @Post(':lotId/start-inspection')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Inicia a inspeção de um lote',
     description: 'RECEIVED -> UNDER_INSPECTION. O lote continua sem poder ser movimentado.',
@@ -349,13 +417,15 @@ export class LotsController {
   async startInspection(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
     return this.transition(lotId, 'o início da inspeção', () =>
-      this.startLotInspection.execute(productId, lotId),
+      this.startLotInspection.execute(productId, lotId, LotsController.actorOf(req)),
     );
   }
 
   @Post(':lotId/approve')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Aprova um lote',
     description: 'UNDER_INSPECTION -> AVAILABLE. A partir daqui o lote pode ser movimentado.',
@@ -368,11 +438,13 @@ export class LotsController {
   async approve(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
-    return this.transition(lotId, 'a aprovação', () => this.approveLot.execute(productId, lotId));
+    return this.transition(lotId, 'a aprovação', () => this.approveLot.execute(productId, lotId, LotsController.actorOf(req)));
   }
 
   @Post(':lotId/reserve')
+  @ApiRequiresDataWriter()
   @ApiBody({
     type: ReserveLotDto,
     description: 'Operação que passa a ter exclusividade sobre o lote.',
@@ -402,13 +474,15 @@ export class LotsController {
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
     @Body(validationPipeFor(ReserveLotDto)) dto: ReserveLotDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
     return this.transition(lotId, 'a reserva', () =>
-      this.reserveLot.execute(productId, lotId, dto),
+      this.reserveLot.execute(productId, lotId, dto, LotsController.actorOf(req)),
     );
   }
 
   @Post(':lotId/cancel-reservation')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Cancela a reserva de um lote',
     description: 'RESERVED -> AVAILABLE. O lote volta a poder ser movimentado por qualquer operação.',
@@ -421,13 +495,15 @@ export class LotsController {
   async cancelReservation(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
     return this.transition(lotId, 'o cancelamento da reserva', () =>
-      this.cancelLotReservation.execute(productId, lotId),
+      this.cancelLotReservation.execute(productId, lotId, LotsController.actorOf(req)),
     );
   }
 
   @Post(':lotId/store')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Armazena um lote',
     description: 'AVAILABLE -> IN_STORAGE. Um lote armazenado não pode ser movimentado até ser retirado.',
@@ -440,11 +516,13 @@ export class LotsController {
   async store(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
-    return this.transition(lotId, 'o armazenamento', () => this.storeLot.execute(productId, lotId));
+    return this.transition(lotId, 'o armazenamento', () => this.storeLot.execute(productId, lotId, LotsController.actorOf(req)));
   }
 
   @Post(':lotId/withdraw-from-storage')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Retira um lote do armazenamento',
     description: 'IN_STORAGE -> AVAILABLE.',
@@ -457,13 +535,15 @@ export class LotsController {
   async withdrawFromStorage(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
     return this.transition(lotId, 'a retirada do armazenamento', () =>
-      this.withdrawLotFromStorage.execute(productId, lotId),
+      this.withdrawLotFromStorage.execute(productId, lotId, LotsController.actorOf(req)),
     );
   }
 
   @Post(':lotId/quarantine')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Coloca um lote em quarentena',
     description:
@@ -477,13 +557,15 @@ export class LotsController {
   async quarantine(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
     return this.transition(lotId, 'a quarentena', () =>
-      this.quarantineLot.execute(productId, lotId),
+      this.quarantineLot.execute(productId, lotId, LotsController.actorOf(req)),
     );
   }
 
   @Post(':lotId/release-from-quarantine')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Libera um lote da quarentena',
     description: 'QUARANTINED -> AVAILABLE, após a suspeita ser afastada.',
@@ -496,13 +578,15 @@ export class LotsController {
   async releaseFromQuarantine(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
     return this.transition(lotId, 'a liberação da quarentena', () =>
-      this.releaseLotFromQuarantine.execute(productId, lotId),
+      this.releaseLotFromQuarantine.execute(productId, lotId, LotsController.actorOf(req)),
     );
   }
 
   @Post(':lotId/release')
+  @ApiRequiresDataWriter()
   @ApiBody({
     type: ReleaseLotDto,
     required: false,
@@ -518,7 +602,7 @@ export class LotsController {
   @ApiStatusTransition({
     summary: 'Registra a saída definitiva de um lote do porto',
     description:
-      '-> RELEASED (status final). Lotes AVAILABLE podem sair por qualquer operação; lotes RESERVED apenas pela operação que os reservou. Os demais status não permitem movimentação.',
+      '-> RELEASED (status final), pelo lote inteiro. Lotes AVAILABLE podem sair por qualquer operação; lotes RESERVED apenas pela operação que os reservou. Não se aplica enquanto houver quantidade reservada para cargas: nesse caso a saída acontece quando as cargas entram em movimentação.',
     responseType: LotResponseDto,
     params: LOT_PARAMS,
     notFoundDescription: LOT_NOT_FOUND,
@@ -530,13 +614,15 @@ export class LotsController {
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
     @Body(validationPipeFor(ReleaseLotDto)) dto: ReleaseLotDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
     return this.transition(lotId, 'a saída', () =>
-      this.releaseLot.execute(productId, lotId, dto),
+      this.releaseLot.execute(productId, lotId, dto, LotsController.actorOf(req)),
     );
   }
 
   @Post(':lotId/expire')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Marca um lote como vencido',
     description:
@@ -550,11 +636,13 @@ export class LotsController {
   async expire(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
-    return this.transition(lotId, 'o vencimento', () => this.expireLot.execute(productId, lotId));
+    return this.transition(lotId, 'o vencimento', () => this.expireLot.execute(productId, lotId, LotsController.actorOf(req)));
   }
 
   @Post(':lotId/dispose')
+  @ApiRequiresDataWriter()
   @ApiStatusTransition({
     summary: 'Descarta um lote',
     description:
@@ -568,8 +656,14 @@ export class LotsController {
   async dispose(
     @Param('productId') productId: string,
     @Param('lotId') lotId: string,
+    @Req() req: AuthenticatedRequest,
   ): Promise<LotResponseDto> {
-    return this.transition(lotId, 'o descarte', () => this.disposeLot.execute(productId, lotId));
+    return this.transition(lotId, 'o descarte', () => this.disposeLot.execute(productId, lotId, LotsController.actorOf(req)));
+  }
+
+  /** Usuário logado, para o histórico do lote registrar quem fez a ação. */
+  private static actorOf(req: AuthenticatedRequest | undefined) {
+    return req?.auth ? { id: req.auth.userId } : null;
   }
 
   private async transition(

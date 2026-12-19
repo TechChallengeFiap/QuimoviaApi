@@ -11,6 +11,9 @@ import { ProductStatus } from '@/modules/chemical-products/domain/enums/product-
 import { User } from '@/modules/user/domain/entities/user.entity.js';
 import { UserRole } from '@/modules/user/domain/enums/user-role.enum.js';
 import { ChemicalShipmentMock } from '../../mocks/chemical-shipment.mock.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
+import { LotRepositoryMock } from '../../mocks/lot-repository.mock.js';
+import { UnitOfWorkMock } from '../../mocks/unit-of-work.mock.js';
 import { UserRepositoryMock } from '../../mocks/user-repository.mock.js';
 import { ChemicalProductRepositoryMock } from '../../mocks/chemical-product-repository.mock.js';
 import { AuditLogRecorderMock } from '../../mocks/audit-log-recorder.mock.js';
@@ -58,6 +61,8 @@ describe('Chemical Shipment Audit Logging (unit)', () => {
       shipmentsRepo,
       usersRepo,
       productsRepo,
+      new LotAllocationService(new LotRepositoryMock()),
+      new UnitOfWorkMock(),
       auditLogs,
     );
 
@@ -95,6 +100,8 @@ describe('Chemical Shipment Audit Logging (unit)', () => {
       shipmentsRepo,
       usersRepo,
       productsRepo,
+      new LotAllocationService(new LotRepositoryMock()),
+      new UnitOfWorkMock(),
       auditLogs,
     );
 
@@ -156,6 +163,8 @@ describe('Chemical Shipment Audit Logging (unit)', () => {
 
     const useCase = new DeleteChemicalShipmentUseCase(
       shipmentsRepo,
+      new LotAllocationService(new LotRepositoryMock()),
+      new UnitOfWorkMock(),
       usersRepo,
       auditLogs,
     );

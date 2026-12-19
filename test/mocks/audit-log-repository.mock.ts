@@ -18,6 +18,7 @@ export class AuditLogRepositoryMock implements AuditLogRepository {
       if (e.entityType !== filters.entityType) return false;
       if (filters.entityId && e.entityId !== filters.entityId) return false;
       if (filters.actorId && e.actorId !== filters.actorId) return false;
+      if (filters.actions && !filters.actions.includes(e.action)) return false;
       return true;
     });
 

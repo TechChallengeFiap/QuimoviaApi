@@ -11,12 +11,22 @@ import { AuditAction } from '@/modules/audit-log/domain/enums/audit-action.enum.
 import { AuditedEntity } from '@/modules/audit-log/domain/enums/audited-entity.enum.js';
 import type { ChemicalShipmentActionActor } from './create-chemical-shipment.use-case.js';
 import { ResourceNotFoundError } from '@/shared/domain/errors/domain.error.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
+import {
+  UNIT_OF_WORK,
+  type UnitOfWork,
+} from '@/shared/application/contracts/unit-of-work.contract.js';
+import { shipmentLotReference } from './shipment-lot-reference.js';
 
 @Injectable()
 export class DeleteChemicalShipmentUseCase {
   constructor(
     @Inject(CHEMICAL_SHIPMENT_REPOSITORY)
     private readonly chemicalShipment: ChemicalShipmentRepository,
+    @Inject(LotAllocationService)
+    private readonly lotAllocation: LotAllocationService,
+    @Inject(UNIT_OF_WORK)
+    private readonly unitOfWork: UnitOfWork,
     @Optional()
     @Inject(USER_REPOSITORY)
     private readonly users?: UserRepository,
@@ -32,7 +42,23 @@ export class DeleteChemicalShipmentUseCase {
       throw new ResourceNotFoundError('Carga química', id);
     }
 
-    await this.chemicalShipment.delete(id);
+    const { lotId } = chemicalShipment;
+
+    // Carga com lote: o que ela ainda tinha reservado volta ao lote junto com a
+    // remoção. Se a carga já foi cancelada ou já saiu, não há o que devolver.
+    if (lotId) {
+      await this.unitOfWork.run(async () => {
+        await this.lotAllocation.returnReservation({
+          lotId,
+          shipment: shipmentLotReference(chemicalShipment),
+          reason: `carga ${chemicalShipment.code} removida`,
+          actor,
+        });
+        await this.chemicalShipment.delete(id);
+      });
+    } else {
+      await this.chemicalShipment.delete(id);
+    }
 
     if (this.auditLogs) {
       let actorName = actor?.name;

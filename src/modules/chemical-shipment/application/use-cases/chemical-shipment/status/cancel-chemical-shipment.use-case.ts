@@ -12,8 +12,14 @@ import {
   AUDIT_LOG_RECORDER,
   type AuditLogRecorder,
 } from '@/modules/audit-log/public/index.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
+import {
+  UNIT_OF_WORK,
+  type UnitOfWork,
+} from '@/shared/application/contracts/unit-of-work.contract.js';
 import { ResourceNotFoundError } from '@/shared/domain/errors/domain.error.js';
 import type { ChemicalShipmentActionActor } from '../create-chemical-shipment.use-case.js';
+import { shipmentLotReference } from '../shipment-lot-reference.js';
 import { recordShipmentStatusAudit } from './record-shipment-status-audit.helper.js';
 
 @Injectable()
@@ -23,6 +29,10 @@ export class CancelChemicalShipmentUseCase {
     private readonly chemicalShipments: ChemicalShipmentRepository,
     @Inject(USER_REPOSITORY)
     private readonly users: UserRepository,
+    @Inject(LotAllocationService)
+    private readonly lotAllocation: LotAllocationService,
+    @Inject(UNIT_OF_WORK)
+    private readonly unitOfWork: UnitOfWork,
     @Optional()
     @Inject(AUDIT_LOG_RECORDER)
     private readonly auditLogs?: AuditLogRecorder,
@@ -39,7 +49,22 @@ export class CancelChemicalShipmentUseCase {
 
     const previousStatus = shipment.status;
     shipment.cancel();
-    const updated = await this.chemicalShipments.update(shipment, previousStatus);
+
+    const { lotId } = shipment;
+    // Carga com lote: a devolução da quantidade reservada ao lote e o
+    // cancelamento valem juntos, na mesma transação.
+    const updated = lotId
+      ? await this.unitOfWork.run(async () => {
+          await this.lotAllocation.returnReservation({
+            lotId,
+            shipment: shipmentLotReference(shipment),
+            reason: `carga ${shipment.code} cancelada`,
+            actor,
+          });
+
+          return this.chemicalShipments.update(shipment, previousStatus);
+        })
+      : await this.chemicalShipments.update(shipment, previousStatus);
 
     await recordShipmentStatusAudit({
       shipment: updated,

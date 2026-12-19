@@ -86,13 +86,13 @@ describe('Swagger da autenticação (e2e)', () => {
     });
   });
 
-  it('exige o token só no logout, a operação protegida pelo AuthGuard', () => {
+  it('deixa só o login sem token; o resto da API pede o token (#62)', () => {
     expect(document.security).toBeUndefined();
     expect(document.paths['/auth/logout']?.post?.security).toEqual([
       { bearer: [] },
     ]);
     expect(document.paths['/auth/login']?.post).not.toHaveProperty('security');
-    expect(document.paths['/users']?.get).not.toHaveProperty('security');
+    expect(document.paths['/users']?.get?.security).toEqual([{ bearer: [] }]);
   });
 
   it('documenta o corpo do login com o LoginDto e um exemplo válido', async () => {

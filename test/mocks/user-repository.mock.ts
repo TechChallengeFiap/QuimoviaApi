@@ -40,6 +40,22 @@ export class UserRepositoryMock implements UserRepository {
     return this.activeUsers().find((user) => user.email === email) ?? null;
   }
 
+  async findByLogin(login: string): Promise<User | null> {
+    const normalizedLogin = login.trim().toLowerCase();
+    return (
+      this.activeUsers().find((user) => user.login === normalizedLogin) ?? null
+    );
+  }
+
+  async findByLoginIncludingDeleted(login: string): Promise<User | null> {
+    const normalizedLogin = login.trim().toLowerCase();
+    return (
+      [...this.users.values()].find(
+        (user) => user.login === normalizedLogin,
+      ) ?? null
+    );
+  }
+
   async findByEmailIncludingDeleted(email: string): Promise<User | null> {
     return (
       [...this.users.values()].find((user) => user.email === email) ?? null
@@ -59,8 +75,18 @@ export class UserRepositoryMock implements UserRepository {
       items = items.filter((user) => user.role === filters.role);
     }
 
+    if (filters.roles) {
+      const roles = new Set(filters.roles);
+      items = items.filter((user) => roles.has(user.role));
+    }
+
     if (filters.status) {
       items = items.filter((user) => user.status === filters.status);
+    }
+
+    if (filters.login) {
+      const term = filters.login.trim().toLowerCase();
+      items = items.filter((user) => user.login?.includes(term) ?? false);
     }
 
     const total = items.length;

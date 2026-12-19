@@ -5,11 +5,17 @@ import { UserStatus } from '@/modules/user/domain/enums/user-status.enum.js';
 
 const MIN_NAME_LENGTH = 3;
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_LOGIN_LENGTH = 3;
+const MAX_LOGIN_LENGTH = 60;
+/** Letras, números, ponto, hífen e sublinhado; sem espaços nem acentos. */
+const LOGIN_FORMAT = /^[a-z0-9._-]+$/;
 
 export interface UserProperties {
   id: string;
   name: string;
   email: string;
+  /** Login de acesso das rotas da Fase 3; nulo para quem só entra por e-mail. */
+  login?: string | null;
   passwordHash: string;
   role: UserRole;
   status: UserStatus;
@@ -20,9 +26,17 @@ export interface UserProperties {
   deletedAt?: Date | null;
 }
 
+/**
+ * O usuário sem o hash da senha: é esta a forma que pode sair do domínio para
+ * uma resposta da API. O hash só é exposto por `toPersistence()`, usado pelo
+ * repositório, para que nenhuma serialização acidental da entidade o carregue.
+ */
+export type PublicUserProperties = Omit<UserProperties, 'passwordHash'>;
+
 export interface CreateUserData {
   name: string;
   email: string;
+  login?: string | null;
   passwordHash: string;
   role: UserRole;
   status?: UserStatus;
@@ -49,6 +63,7 @@ export class User {
 
   #name: string;
   #email: string;
+  #login: string | null;
   #passwordHash: string;
   #role: UserRole;
   #status: UserStatus;
@@ -61,6 +76,7 @@ export class User {
     this.createdAt = properties.createdAt;
     this.#name = properties.name;
     this.#email = properties.email;
+    this.#login = properties.login ?? null;
     this.#passwordHash = properties.passwordHash;
     this.#role = properties.role;
     this.#status = properties.status;
@@ -77,6 +93,7 @@ export class User {
       id: randomUUID(),
       name: User.validateName(data.name),
       email: User.validateEmail(data.email),
+      login: data.login == null ? null : User.validateLogin(data.login),
       passwordHash: User.validatePasswordHash(data.passwordHash),
       role: data.role,
       status: data.status ?? UserStatus.ACTIVE,
@@ -98,6 +115,10 @@ export class User {
 
   get email(): string {
     return this.#email;
+  }
+
+  get login(): string | null {
+    return this.#login;
   }
 
   get passwordHash(): string {
@@ -135,6 +156,12 @@ export class User {
 
   changeEmail(email: string): void {
     this.#email = User.validateEmail(email);
+    this.markAsUpdated();
+  }
+
+  /** Define ou troca o login de acesso. */
+  changeLogin(login: string): void {
+    this.#login = User.validateLogin(login);
     this.markAsUpdated();
   }
 
@@ -202,6 +229,9 @@ export class User {
     }
 
     this.#name = User.validateName(data.name);
+    if (data.login != null) {
+      this.#login = User.validateLogin(data.login);
+    }
     this.#passwordHash = User.validatePasswordHash(data.passwordHash);
     this.#role = data.role;
     this.#status = data.status ?? UserStatus.ACTIVE;
@@ -228,12 +258,13 @@ export class User {
     this.markAsUpdated();
   }
 
-  toObject(): UserProperties {
+  /** Representação sem o hash da senha, segura para montar respostas. */
+  toObject(): PublicUserProperties {
     return {
       id: this.id,
       name: this.#name,
       email: this.#email,
-      passwordHash: this.#passwordHash,
+      login: this.#login,
       role: this.#role,
       status: this.#status,
       lastLoginAt: this.#lastLoginAt,
@@ -241,6 +272,11 @@ export class User {
       updatedAt: this.#updatedAt,
       deletedAt: this.#deletedAt,
     };
+  }
+
+  /** Representação completa, com o hash, para gravação no banco. */
+  toPersistence(): UserProperties {
+    return { ...this.toObject(), passwordHash: this.#passwordHash };
   }
 
   private changeStatus(status: UserStatus): void {
@@ -276,6 +312,31 @@ export class User {
     }
 
     return normalizedEmail;
+  }
+
+  /**
+   * O login é comparado sem diferenciar maiúsculas, por isso é guardado em
+   * letras minúsculas.
+   */
+  private static validateLogin(login: string): string {
+    const normalizedLogin = login.trim().toLowerCase();
+
+    if (
+      normalizedLogin.length < MIN_LOGIN_LENGTH ||
+      normalizedLogin.length > MAX_LOGIN_LENGTH
+    ) {
+      throw new BusinessRuleError(
+        `O login do usuário deve ter entre ${MIN_LOGIN_LENGTH} e ${MAX_LOGIN_LENGTH} caracteres.`,
+      );
+    }
+
+    if (!LOGIN_FORMAT.test(normalizedLogin)) {
+      throw new BusinessRuleError(
+        `O login "${login}" não é válido: use apenas letras, números, ponto, hífen e sublinhado.`,
+      );
+    }
+
+    return normalizedLogin;
   }
 
   private static validatePasswordHash(passwordHash: string): string {

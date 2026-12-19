@@ -20,6 +20,7 @@ export class PrismaUserRepository implements UserRepository {
         id: user.id,
         name: user.name,
         email: user.email,
+        login: user.login,
         passwordHash: user.passwordHash,
         role: user.role,
         status: user.status,
@@ -38,6 +39,7 @@ export class PrismaUserRepository implements UserRepository {
       data: {
         name: user.name,
         email: user.email,
+        login: user.login,
         passwordHash: user.passwordHash,
         role: user.role,
         status: user.status,
@@ -61,6 +63,22 @@ export class PrismaUserRepository implements UserRepository {
   async findByEmail(email: string): Promise<User | null> {
     const record = await this.prisma.user.findUnique({
       where: { email, isDeleted: false },
+    });
+
+    return record ? PrismaUserRepository.toDomain(record) : null;
+  }
+
+  async findByLogin(login: string): Promise<User | null> {
+    const record = await this.prisma.user.findUnique({
+      where: { login: login.trim().toLowerCase(), isDeleted: false },
+    });
+
+    return record ? PrismaUserRepository.toDomain(record) : null;
+  }
+
+  async findByLoginIncludingDeleted(login: string): Promise<User | null> {
+    const record = await this.prisma.user.findUnique({
+      where: { login: login.trim().toLowerCase() },
     });
 
     return record ? PrismaUserRepository.toDomain(record) : null;
@@ -92,7 +110,11 @@ export class PrismaUserRepository implements UserRepository {
     const where = {
       isDeleted: false,
       ...(filters.role ? { role: filters.role } : {}),
+      ...(filters.roles ? { role: { in: [...filters.roles] } } : {}),
       ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.login
+        ? { login: { contains: filters.login.trim().toLowerCase() } }
+        : {}),
     };
 
     const [records, total] = await Promise.all([
@@ -118,6 +140,7 @@ export class PrismaUserRepository implements UserRepository {
       id: record.id,
       name: record.name,
       email: record.email,
+      login: record.login,
       passwordHash: record.passwordHash,
       role: record.role as UserRole,
       status: record.status as UserStatus,

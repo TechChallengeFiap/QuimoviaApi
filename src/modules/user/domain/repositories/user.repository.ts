@@ -4,7 +4,11 @@ import { UserStatus } from '@/modules/user/domain/enums/user-status.enum.js';
 
 export interface UserSearchFilters {
   role?: UserRole;
+  /** Conjunto de perfis aceitos; usado quando um perfil do edital cobre mais de um UserRole. */
+  roles?: readonly UserRole[];
   status?: UserStatus;
+  /** Trecho do login a procurar, sem diferenciar maiúsculas. */
+  login?: string;
   page: number;
   pageSize: number;
 }
@@ -31,6 +35,13 @@ export interface UserRepository {
   findById(id: string): Promise<User | null>;
   findByIds(ids: readonly string[]): Promise<User[]>;
   findByEmail(email: string): Promise<User | null>;
+  /** Busca pelo login de acesso, ignorando os usuários excluídos. */
+  findByLogin(login: string): Promise<User | null>;
+  /**
+   * Busca pelo login incluindo os excluídos, cujo login continua reservado no
+   * banco por causa do índice único.
+   */
+  findByLoginIncludingDeleted(login: string): Promise<User | null>;
   /**
    * Busca pelo e-mail incluindo os usuários excluídos, cujo e-mail continua
    * reservado: um novo cadastro com ele reativa o registro excluído.

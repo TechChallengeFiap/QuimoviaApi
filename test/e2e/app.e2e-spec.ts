@@ -10,6 +10,7 @@ import { PrismaService } from '@/shared/infrastructure/persistence/prisma/prisma
 import { AUDIT_LOG_REPOSITORY } from '@/modules/audit-log/domain/repositories/audit-log.repository.js';
 import { AuditLogRepositoryMock } from '../mocks/audit-log-repository.mock.js';
 import { TEST_AUTH_CONFIG } from '../mocks/auth-config.mock.js';
+import { startTestApp } from '../mocks/test-app.fixture.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication;
@@ -30,44 +31,45 @@ describe('AppController (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
-    await app.init();
+    await startTestApp(app);
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  it('/ (GET) exige login, como toda rota fora da autenticação (#62)', () => {
+    return request(app.getHttpServer()).get('/').expect(401);
   });
 
-  it('exige o token de acesso no Swagger só nas rotas protegidas pelo AuthGuard', () => {
+  it('pede o token no Swagger em todas as rotas, menos nas públicas (#62)', () => {
     const document = SwaggerModule.createDocument(app, buildSwaggerConfig());
-    const protectedOperations = Object.entries(document.paths).flatMap(
-      ([path, operations]) =>
-        Object.entries(operations)
-          .filter(
-            ([, operation]) =>
+    const operations = Object.entries(document.paths).flatMap(
+      ([path, pathItem]) =>
+        Object.entries(pathItem)
+          .filter(([method]) =>
+            ['get', 'post', 'put', 'patch', 'delete'].includes(method),
+          )
+          .map(([method, operation]) => ({
+            name: `${method.toUpperCase()} ${path}`,
+            secured:
               typeof operation === 'object' &&
               operation !== null &&
               'security' in operation &&
               Array.isArray(operation.security) &&
               operation.security.length > 0,
-          )
-          .map(([method]) => `${method.toUpperCase()} ${path}`),
+          })),
     );
 
     expect(document.security).toBeUndefined();
-    expect(protectedOperations.sort()).toEqual([
-      'DELETE /users/{id}',
-      'GET /logs/chemical-products',
-      'GET /logs/chemical-shipments',
-      'GET /logs/inspections',
-      'GET /logs/shipment-documents',
-      'GET /logs/users',
-      'PATCH /users/{id}',
-      'PATCH /users/{id}/role',
-      'POST /auth/logout',
-      'POST /users',
+    expect(operations.length).toBeGreaterThan(50);
+    // Esta é a lista inteira de rotas sem token. Incluir uma rota aqui exige
+    // marcá-la com @Public() no controller e justificar no PR.
+    expect(
+      operations
+        .filter((operation) => !operation.secured)
+        .map((operation) => operation.name)
+        .sort(),
+    ).toEqual([
+      'POST /auth/login',
+      'POST /despachantes/autenticacao',
+      'POST /operadores/autenticacao',
     ]);
   });
 

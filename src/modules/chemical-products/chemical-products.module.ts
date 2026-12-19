@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ActivateChemicalProductUseCase } from '@/modules/chemical-products/application/use-cases/chemical-products/activate-chemical-product.use-case.js';
 import { AddProductDocumentUseCase } from '@/modules/chemical-products/application/use-cases/chemical-products/add-product-document.use-case.js';
 import { BlockChemicalProductUseCase } from '@/modules/chemical-products/application/use-cases/chemical-products/block-chemical-product.use-case.js';
+import { ChangeChemicalProductStatusUseCase } from '@/modules/chemical-products/application/use-cases/chemical-products/change-chemical-product-status.use-case.js';
 import { CreateChemicalProductUseCase } from '@/modules/chemical-products/application/use-cases/chemical-products/create-chemical-product.use-case.js';
 import { DeactivateChemicalProductUseCase } from '@/modules/chemical-products/application/use-cases/chemical-products/deactivate-chemical-product.use-case.js';
 import { DeleteChemicalProductUseCase } from '@/modules/chemical-products/application/use-cases/chemical-products/delete-chemical-product.use-case.js';
@@ -20,6 +21,8 @@ import { DisposeLotUseCase } from '@/modules/chemical-products/application/use-c
 import { ExpireLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/expire-lot.use-case.js';
 import { FindLotByIdUseCase } from '@/modules/chemical-products/application/use-cases/lots/find-lot-by-id.use-case.js';
 import { ListLotsUseCase } from '@/modules/chemical-products/application/use-cases/lots/list-lots.use-case.js';
+import { ListLotMovementsUseCase } from '@/modules/chemical-products/application/use-cases/lots/list-lot-movements.use-case.js';
+import { LotAllocationService } from '@/modules/chemical-products/application/services/lot-allocation.service.js';
 import { QuarantineLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/quarantine-lot.use-case.js';
 import { ReleaseLotFromQuarantineUseCase } from '@/modules/chemical-products/application/use-cases/lots/release-lot-from-quarantine.use-case.js';
 import { ReleaseLotUseCase } from '@/modules/chemical-products/application/use-cases/lots/release-lot.use-case.js';
@@ -47,6 +50,7 @@ import { UserModule } from '@/modules/user/user.module.js';
     ListChemicalProductsUseCase,
     FindChemicalProductByIdUseCase,
     UpdateChemicalProductUseCase,
+    ChangeChemicalProductStatusUseCase,
     ActivateChemicalProductUseCase,
     DeactivateChemicalProductUseCase,
     BlockChemicalProductUseCase,
@@ -74,6 +78,9 @@ import { UserModule } from '@/modules/user/user.module.js';
     ReleaseLotUseCase,
     ExpireLotUseCase,
     DisposeLotUseCase,
+    ListLotMovementsUseCase,
+    // Saldo dos lotes movimentado pelas cargas
+    LotAllocationService,
     // Persistência
     {
       provide: CHEMICAL_PRODUCT_REPOSITORY,
@@ -81,6 +88,6 @@ import { UserModule } from '@/modules/user/user.module.js';
     },
     { provide: LOT_REPOSITORY, useClass: PrismaLotRepository },
   ],
-  exports: [CHEMICAL_PRODUCT_REPOSITORY, LOT_REPOSITORY],
+  exports: [CHEMICAL_PRODUCT_REPOSITORY, LOT_REPOSITORY, LotAllocationService],
 })
 export class ChemicalProductsModule {}

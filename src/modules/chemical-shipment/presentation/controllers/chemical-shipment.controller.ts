@@ -25,7 +25,6 @@ import {
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
-  ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -56,7 +55,12 @@ import { ChangeChemicalShipmentStatusUseCase } from '@/modules/chemical-shipment
 import { ReleaseChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/release-chemical-shipment.use-case.js';
 import { BlockChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/block-chemical-shipment.use-case.js';
 import { CancelChemicalShipmentUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/cancel-chemical-shipment.use-case.js';
+import { ListShipmentStatusHistoryUseCase } from '@/modules/chemical-shipment/application/use-cases/chemical-shipment/status/list-shipment-status-history.use-case.js';
+import { ShipmentStatusChangeResponseDto } from '../dtos/shipment-status-history-response.dto.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
+@ApiRequiresAuthentication()
 @Controller('chemical-shipment')
 @ApiTags('Cargas Químicas')
 @UseFilters(DomainExceptionFilter)
@@ -83,6 +87,8 @@ export class ChemicalShipmentController {
     private readonly blockUseCase: BlockChemicalShipmentUseCase,
     @Inject(CancelChemicalShipmentUseCase)
     private readonly cancelUseCase: CancelChemicalShipmentUseCase,
+    @Inject(ListShipmentStatusHistoryUseCase)
+    private readonly statusHistoryUseCase: ListShipmentStatusHistoryUseCase,
   ) {}
 
   private static actorFrom(req?: AuthenticatedRequest | null) {
@@ -90,6 +96,7 @@ export class ChemicalShipmentController {
   }
 
   @Post()
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Cadastrar nova carga química',
@@ -377,16 +384,7 @@ export class ChemicalShipmentController {
       },
     },
   })
-  @ApiForbiddenResponse({
-    description: 'Você não tem permissão para realizar esta ação.',
-    schema: {
-      example: {
-        message: ['Você não tem permissão para realizar esta ação.'],
-        error: 'Forbidden',
-        statusCode: 403,
-      },
-    },
-  })
+  @ApiRequiresDataWriter()
   @ApiNotFoundResponse({
     description: 'Carga química não encontrada.',
     schema: {
@@ -440,6 +438,7 @@ export class ChemicalShipmentController {
   }
 
   @Delete(':id')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiParam({
     name: 'id',
@@ -515,7 +514,37 @@ export class ChemicalShipmentController {
     return ShipmentTransitionsResponseDto.fromEntity(shipment);
   }
 
+  @Get(':id/status-history')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Consultar o histórico de status da carga química',
+    description:
+      'Retorna, do mais antigo ao mais recente, o registro da carga e cada mudança de status, com quem fez e quando. Disponível para todos os perfis.',
+  })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    description: 'ID da carga química',
+    example: '3f1c2a9e-8b7d-4c6e-9a1f-2b3c4d5e6f70',
+  })
+  @ApiOkResponse({
+    description: 'Histórico retornado com sucesso.',
+    type: [ShipmentStatusChangeResponseDto],
+  })
+  @ApiNotFoundResponse({
+    description: 'Carga química não encontrada.',
+  })
+  async getStatusHistory(
+    @Param('id') id: string,
+  ): Promise<ShipmentStatusChangeResponseDto[]> {
+    const history = await this.statusHistoryUseCase.execute(id);
+    return history.map((change) =>
+      ShipmentStatusChangeResponseDto.fromStatusChange(change),
+    );
+  }
+
   @Patch(':id/status')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Alterar o status da carga química',
@@ -611,6 +640,7 @@ export class ChemicalShipmentController {
   }
 
   @Patch(':id/release')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Liberar carga química',
@@ -653,6 +683,7 @@ export class ChemicalShipmentController {
   }
 
   @Patch(':id/block')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Bloquear carga química',
@@ -695,6 +726,7 @@ export class ChemicalShipmentController {
   }
 
   @Patch(':id/cancel')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Cancelar carga química',

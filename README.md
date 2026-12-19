@@ -85,7 +85,7 @@ A entrega reúne:
 
 O backend é um **monólito modular**, orientado por **Domain-Driven Design (DDD)** e **Clean Architecture**. Os módulos em `src/modules/` organizam produtos, cargas, documentação, inspeções, usuários e auditoria. Cada contexto separa domínio, casos de uso, persistência e apresentação HTTP.
 
-O NestJS foi escolhido por oferecer módulos e injeção de dependências, além de integração com validação, Swagger e testes. As decisões e a estrutura de pastas estão documentadas em [Fundamentos e decisões](./docs/arquitetura/01-fundamentos-e-decisoes.md) e [Organização e aplicação](./docs/arquitetura/02-organizacao-e-aplicacao.md).
+O NestJS foi escolhido por oferecer módulos e injeção de dependências, além de integração com validação, Swagger e testes. As decisões e a estrutura de pastas estão documentadas em [Fundamentos e decisões](./docs/arquitetura/01-fundamentos-e-decisoes.md) e [Organização e aplicação](./docs/arquitetura/02-organizacao-e-aplicacao.md). O mapeamento dos perfis do edital para os perfis da API está em [Perfis e permissões](./docs/arquitetura/03-perfis-e-permissoes.md).
 
 ## 6. Tecnologias utilizadas
 
@@ -109,7 +109,7 @@ O projeto utiliza **MySQL** porque seus dados são estruturados e possuem relaci
 
 O produto químico reúne os dados de identificação e risco. A carga registra a operação vinculada a esse produto por `productId`, com quantidade e responsável técnico. Documentos e inspeções registram as evidências da operação.
 
-O contexto de produtos químicos também gerencia lotes, com dados de recebimento e transições próprias para inspeção, disponibilidade, reserva, armazenamento e descarte. A exclusão de produtos é lógica e pode ser revertida pela operação de restauração.
+O contexto de produtos químicos também gerencia lotes, com dados de recebimento e transições próprias para inspeção, disponibilidade, reserva, armazenamento e descarte. Cada lote tem unidade e saldo (recebido, reservado, expedido e disponível). A carga pode indicar o lote (`lotId`): registrar a carga reserva a quantidade no lote, colocá-la em movimentação registra a saída e cancelar ou excluir a carga devolve a quantidade. A reserva no lote e a gravação da carga acontecem na mesma transação. Cada alteração do lote (recebimento, mudança de status, reserva, devolução e saída) fica no histórico de movimentações, consultado em `GET /chemical-products/:productId/lots/:lotId/movements`. A exclusão de produtos é lógica e pode ser revertida pela operação de restauração.
 
 A [modelagem de dados](./docs/modelagem-de-dados.md) descreve os campos, relacionamentos e registros de auditoria. O modelo implementado está no [`schema.prisma`](./prisma/schema.prisma), com alterações em [`prisma/migrations`](./prisma/migrations).
 
@@ -127,19 +127,24 @@ Antes de iniciar, certifique-se de ter instalado em sua máquina:
 
 O projeto utiliza um arquivo `.env` para parametrizar credenciais, portas e conexão com o banco de dados. As configurações disponíveis são:
 
-| Variável                 | Descrição                                                                                                | Exemplo de configuração                                                                                    |
-| :----------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `MYSQL_ROOT_PASSWORD`    | Senha do usuário root do container MySQL                                                                 | `root_secret`                                                                                              |
-| `MYSQL_USER`             | Usuário da aplicação no banco                                                                            | `quimovia_user`                                                                                            |
-| `MYSQL_PASSWORD`         | Senha do usuário da aplicação                                                                            | `quimovia_pass`                                                                                            |
-| `MYSQL_DATABASE`         | Nome do banco de dados                                                                                   | `quimovia_db`                                                                                              |
-| `DATABASE_URL`           | URL de conexão utilizada pelo Prisma ORM                                                                 | `mysql://quimovia_user:quimovia_pass@localhost:3333/quimovia_db?allowPublicKeyRetrieval=true&useSSL=false` |
-| `PORT`                   | Porta HTTP da API (opcional, padrão `3000`)                                                              | `3000`                                                                                                     |
-| `JWT_SECRET`             | Segredo que assina os tokens de acesso; obrigatório, com ao menos 32 caracteres (a API não sobe sem ele) | gerado com `openssl rand -base64 48`                                                                       |
-| `JWT_EXPIRES_IN_SECONDS` | Duração das sessões e dos tokens, em segundos (opcional, padrão `3600`)                                  | `31536000` (1 ano) no ambiente local; `3600` em produção                                                   |
-| `ADMIN_NAME`             | Nome do administrador inicial criado pelo seed (opcional)                                                | `Administrador do Sistema`                                                                                 |
-| `ADMIN_EMAIL`            | E-mail do administrador inicial criado pelo seed                                                         | `admin@quimovia.com`                                                                                       |
-| `ADMIN_PASSWORD`         | Senha do administrador inicial, com ao menos 8 caracteres                                                | `Quimovia@2026` (padrão do `.env.example`; troque fora do ambiente local)                                  |
+| Variável                 | Descrição                                                                                                                                                                                                                                                        | Exemplo de configuração                                                                                    |
+| :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `MYSQL_ROOT_PASSWORD`    | Senha do usuário root do container MySQL                                                                                                                                                                                                                         | `root_secret`                                                                                              |
+| `MYSQL_USER`             | Usuário da aplicação no banco                                                                                                                                                                                                                                    | `quimovia_user`                                                                                            |
+| `MYSQL_PASSWORD`         | Senha do usuário da aplicação                                                                                                                                                                                                                                    | `quimovia_pass`                                                                                            |
+| `MYSQL_DATABASE`         | Nome do banco de dados                                                                                                                                                                                                                                           | `quimovia_db`                                                                                              |
+| `DATABASE_URL`           | URL de conexão utilizada pelo Prisma ORM                                                                                                                                                                                                                         | `mysql://quimovia_user:quimovia_pass@localhost:3333/quimovia_db?allowPublicKeyRetrieval=true&useSSL=false` |
+| `PORT`                   | Porta HTTP da API (opcional, padrão `3000`)                                                                                                                                                                                                                      | `3000`                                                                                                     |
+| `JWT_SECRET`             | Segredo que assina os tokens de acesso; obrigatório, com ao menos 32 caracteres (a API não sobe sem ele)                                                                                                                                                         | gerado com `openssl rand -base64 48`                                                                       |
+| `JWT_EXPIRES_IN_SECONDS` | Duração das sessões e dos tokens, em segundos (opcional, padrão `3600`)                                                                                                                                                                                          | `31536000` (1 ano) no ambiente local; `3600` em produção                                                   |
+| `CORS_ORIGINS`           | Origens do front autorizadas a chamar a API pelo navegador, separadas por vírgula, com endereço completo (`*` não é aceito). Sem a variável, o CORS fica desligado e o navegador bloqueia o front. No Docker Compose, o padrão é `http://localhost:<FRONT_PORT>` | `http://localhost:3001,https://app.quimovia.com`                                                           |
+| `FRONT_PORT`             | Porta do front no seu computador, só no Docker Compose com o front (opcional, padrão `3001`)                                                                                                                                                                     | `3001`                                                                                                     |
+| `FRONT_CONTEXT`          | Pasta do repositório QuimoviaFront, só no Docker Compose com o front (opcional, padrão `../QuimoviaFront`)                                                                                                                                                       | `../QuimoviaFront`                                                                                         |
+| `NEXT_PUBLIC_API_URL`    | Endereço da API visto pelo navegador, gravado no build do front, só no Docker Compose com o front (opcional, padrão `http://localhost:<PORT>`)                                                                                                                   | `http://localhost:3000`                                                                                    |
+| `ADMIN_NAME`             | Nome do administrador inicial criado pelo seed (opcional)                                                                                                                                                                                                        | `Administrador do Sistema`                                                                                 |
+| `ADMIN_EMAIL`            | E-mail do administrador inicial criado pelo seed                                                                                                                                                                                                                 | `admin@quimovia.com`                                                                                       |
+| `ADMIN_LOGIN`            | Login do administrador inicial (opcional e único). O administrador entra pelo e-mail em `POST /auth/login`, pois o edital não tem rota de autenticação de administrador                                                                                          | `admin`                                                                                                    |
+| `ADMIN_PASSWORD`         | Senha do administrador inicial, com ao menos 8 caracteres. **Obrigatória**: sem ela o seed é pulado                                                                                                                                                              | `Quimovia@2026` (padrão do `.env.example`; troque fora do ambiente local)                                  |
 
 ### 8.3. Execução com Docker ou ambiente local
 
@@ -181,6 +186,26 @@ Para acompanhar a inicialização, use `docker compose logs -f api`. Para parar 
 docker compose down
 ```
 
+#### Opção A+: banco, API e front com um único comando
+
+Clone o [QuimoviaFront](https://github.com/TechChallengeFiap/QuimoviaFront) ao lado desta pasta (ou aponte `FRONT_CONTEXT` para onde ele estiver) e, com o `.env` da API preenchido, execute:
+
+```bash
+docker compose --profile front up -d --build
+```
+
+| Serviço | Endereço                                  |
+| :------ | :---------------------------------------- |
+| Front   | http://localhost:3001                     |
+| API     | http://localhost:3000 (Swagger em `/api`) |
+| MySQL   | `localhost:3333`                          |
+
+Sem `--profile front`, o comando sobe apenas banco e API, como na Opção A. Para derrubar tudo: `docker compose --profile front down`.
+
+O front roda em outra origem (porta `3001`), por isso a API só aceita chamadas dele se o endereço estiver em `CORS_ORIGINS`; o Compose já faz isso por padrão. Se você mudar `PORT` ou `FRONT_PORT`, ajuste `CORS_ORIGINS` e `NEXT_PUBLIC_API_URL` para acompanhar e refaça o build (`--build`), pois o endereço da API é gravado no JavaScript do front durante o build.
+
+**Como o token trafega:** o login (`POST /auth/login`) devolve o `accessToken` no corpo da resposta e o front o envia em toda chamada protegida no cabeçalho `Authorization: Bearer <token>`. A API não usa cookies de sessão, então o CORS não habilita `credentials` e libera apenas os cabeçalhos `Content-Type` e `Authorization`.
+
 #### Opção B: banco no Docker e API local
 
 Com o `.env` configurado para `localhost:3333`, execute:
@@ -197,6 +222,27 @@ npm run start:dev
 `migrate:deploy` aplica as migrações versionadas. Use `npm run migrate:dev` ao desenvolver uma alteração no schema e criar uma nova migração. O seed não altera uma conta cujo e-mail já esteja cadastrado.
 
 ---
+
+### 8.3.1. Administrador inicial (primeira execução)
+
+O edital não tem rota de cadastro de administrador, então o primeiro é criado por **seed** (`prisma/seed.ts`). Sem ele, ninguém consegue cadastrar operadores e despachantes.
+
+1. **Defina as credenciais no `.env`** (nada fica fixo no código):
+
+   | Variável         | Obrigatória | Exemplo (`.env.example`)   |
+   | :--------------- | :---------- | :------------------------- |
+   | `ADMIN_EMAIL`    | sim         | `admin@quimovia.com`       |
+   | `ADMIN_PASSWORD` | sim (8+)    | `Quimovia@2026`            |
+   | `ADMIN_NAME`     | não         | `Administrador do Sistema` |
+   | `ADMIN_LOGIN`    | não         | `admin`                    |
+
+2. **Rode o seed:**
+   - **Docker (Opções A e A+):** automático. O container da API aplica as migrações e roda o seed a cada subida (`docker/entrypoint.sh`). Confira com `docker compose logs api`: aparece `Administrador inicial criado: ...` na primeira vez e `... já está cadastrado; nada foi alterado.` nas seguintes. Sem `ADMIN_PASSWORD`, o log avisa que o seed foi pulado.
+   - **Local (Opção B):** `npm run seed` (atalho de `npm run migrate:seed`), depois de `npm run migrate:deploy`.
+
+3. **Entre como administrador:** `POST /auth/login` com `{ "email": "<ADMIN_EMAIL>", "password": "<ADMIN_PASSWORD>" }`. No front, digite o e-mail no campo "Login". Com o token, cadastre operadores (`POST /operadores`) e despachantes (`POST /despachantes`), que entram pelas rotas do edital com `login` e `senha`.
+
+**Pode rodar quantas vezes quiser:** se o e-mail já existe, o seed não cria outro nem altera a conta (nem a senha). Para trocar a senha do administrador, use `PUT /administradores/:id`, não o `.env`.
 
 ### 8.4. Outros comandos
 
@@ -222,7 +268,7 @@ Para usar as rotas protegidas, faça login em `POST /auth/login` com as credenci
 | Autenticação            | `POST /auth/login` e `POST /auth/logout`.                                                                                                                            |
 | Produtos químicos       | `POST`, `GET` em `/chemical-products`; `GET`, `PATCH`, `DELETE` em `/:id`; `POST /:id/activate`, `/:id/deactivate`, `/:id/block` e `/:id/restore`.                   |
 | Documentos do produto   | `POST`, `GET` em `/chemical-products/:id/documents`; `GET`, `PATCH`, `DELETE` em `/:documentId`.                                                                     |
-| Lotes do produto        | `POST`, `GET` em `/chemical-products/:productId/lots`; `GET`, `PATCH` em `/:lotId`; ações de inspeção, reserva, armazenamento, liberação e descarte via `POST`.      |
+| Lotes do produto        | `POST`, `GET` em `/chemical-products/:productId/lots`; `GET`, `PATCH` em `/:lotId`; `GET /:lotId/movements` (histórico); ações de inspeção, reserva, armazenamento, liberação e descarte via `POST`. |
 | Cargas químicas         | `POST`, `GET` em `/chemical-shipment`; `GET`, `PATCH`, `DELETE` em `/:id`; `PATCH /:id/status`, `/:id/release`, `/:id/block`, `/:id/cancel`; `GET /:id/transitions`. |
 | Inspeções               | `POST`, `GET` em `/inspections`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                                 |
 | Documentação das cargas | `POST`, `GET` em `/shipment-documents`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                          |

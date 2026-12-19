@@ -40,6 +40,8 @@ import { ListShipmentDocumentsQueryDto } from '@/modules/document-compliance/pre
 import { ShipmentDocumentResponseDto } from '@/modules/document-compliance/presentation/dtos/shipment-document-response.dto.js';
 import { ShipmentDocumentPageResponseDto } from '@/modules/document-compliance/presentation/dtos/shipment-document-page-response.dto.js';
 import { validationPipeFor } from '@/shared/presentation/pipes/validation.pipe.js';
+import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
+import { ApiRequiresDataWriter } from '@/shared/presentation/decorators/api-requires-data-writer.decorator.js';
 
 const documentIdPipe = new ParseUUIDPipe({
   exceptionFactory: () =>
@@ -47,6 +49,7 @@ const documentIdPipe = new ParseUUIDPipe({
 });
 
 @ApiTags('Documentação das Cargas')
+@ApiRequiresAuthentication()
 @Controller('shipment-documents')
 @UseFilters(DomainExceptionFilter, ShipmentDocumentValidationFilter)
 @ApiResponse({
@@ -68,6 +71,7 @@ export class ShipmentDocumentsController {
   ) {}
 
   @Post()
+  @ApiRequiresDataWriter()
   @ApiBody({ type: CreateShipmentDocumentDto })
   @ApiOperation({
     summary: 'Cadastra a documentação de uma carga em preparação',
@@ -159,6 +163,7 @@ export class ShipmentDocumentsController {
   }
 
   @Patch(':id')
+  @ApiRequiresDataWriter()
   @ApiBody({ type: UpdateShipmentDocumentDto })
   @ApiOperation({
     summary: 'Atualiza o responsável técnico e os anexos durante a preparação',
@@ -206,6 +211,7 @@ export class ShipmentDocumentsController {
   }
 
   @Delete(':id')
+  @ApiRequiresDataWriter()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Exclui uma documentação ainda não enviada para análise',

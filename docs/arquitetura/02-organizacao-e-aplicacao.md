@@ -3,6 +3,7 @@
 | Documento | Para que serve |
 | --- | --- |
 | [01 — Fundamentos e decisões](./01-fundamentos-e-decisoes.md) | Entender **o que** é a arquitetura e **por que** ela foi escolhida |
+| [03 — Perfis e permissões](./03-perfis-e-permissoes.md) | Saber qual `UserRole` corresponde a cada perfil do edital |
 | **02 — Guia prático de desenvolvimento** (este) | Saber **como** aplicá-la no código: onde cada coisa fica, como as peças se ligam e como implementar uma funcionalidade |
 
 Este guia é para quem conhece NestJS e TypeScript e precisa implementar funcionalidades seguindo a arquitetura do projeto. Os conceitos (DDD, Clean Architecture, Monólito Modular, DIP e DI) são explicados no documento 01. Aqui eles aparecem aplicados. Leia as seções 1 a 4 em sequência uma vez e use as seções 5 e 6 como consulta durante o desenvolvimento.

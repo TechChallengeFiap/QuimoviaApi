@@ -6,6 +6,9 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // Imports com .js no cliente gerado: sem isso, o build dentro do Docker gera
+  // "./internal/class.ts" e a API quebra ao iniciar (ERR_MODULE_NOT_FOUND).
+  importFileExtension = "js"
 }
 
 datasource db {
@@ -86,6 +89,7 @@ model User {
   id                String             @id @default(uuid())
   name              String             @db.VarChar(120)
   email             String             @unique @db.VarChar(180)
+  login             String?            @unique @db.VarChar(60)
   passwordHash      String             @db.VarChar(255)
   role              UserRole
   status            UserStatus         @default(ACTIVE)
@@ -136,6 +140,10 @@ model ChemicalShipment {
   responsibleUserId String
   responsibleUser   User            @relation(fields: [responsibleUserId], references: [id])
   documentsIds      String
+  // Lote de onde a quantidade da carga é reservada e expedida. Opcional para
+  // manter as cargas registradas antes do controle de lotes.
+  lotId             String?
+  lot               Lot?            @relation(fields: [lotId], references: [id])
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
   deletedAt         DateTime?
@@ -143,6 +151,7 @@ model ChemicalShipment {
 
   @@index([responsibleUserId])
   @@index([status])
+  @@index([lotId])
 }
 
 enum ShipmentDocumentStatus {
@@ -376,12 +385,52 @@ model Lot {
   chemicalProductId      String
   chemicalProduct        ChemicalProduct @relation(fields: [chemicalProductId], references: [id])
   lotNumber              String          @db.VarChar(60)
+  // Quantidade recebida. O saldo disponível é quantity - reservedQuantity - shippedQuantity.
   quantity               Decimal         @db.Decimal(14, 3)
+  unit                   String          @default("kg") @db.VarChar(20)
+  // Reservada para cargas que ainda não entraram em movimentação.
+  reservedQuantity       Decimal         @default(0) @db.Decimal(14, 3)
+  // Já saiu do porto em cargas (ou na saída manual do lote).
+  shippedQuantity        Decimal         @default(0) @db.Decimal(14, 3)
   status                 LotStatus       @default(RECEIVED)
   reservedForOperationId String?         @db.VarChar(120)
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
+  movements              LotMovement[]
+  shipments              ChemicalShipment[]
 
   @@unique([chemicalProductId, lotNumber])
   @@index([chemicalProductId, status])
+}
+
+enum LotMovementType {
+  RECEIVED
+  STATUS_CHANGED
+  RESERVED
+  RETURNED
+  SHIPPED
+}
+
+// Histórico do lote: recebimento, mudanças de status e a quantidade que cada
+// carga reservou, devolveu ou expediu. Só recebe inserções.
+model LotMovement {
+  id             String          @id @default(uuid())
+  lotId          String
+  lot            Lot             @relation(fields: [lotId], references: [id])
+  type           LotMovementType
+  quantity       Decimal?        @db.Decimal(14, 3)
+  statusBefore   LotStatus?
+  statusAfter    LotStatus
+  availableAfter Decimal         @db.Decimal(14, 3)
+  // Carga que originou a movimentação. Sem chave estrangeira: o histórico
+  // guarda o código mesmo que a carga seja removida depois.
+  shipmentId     String?
+  shipmentCode   String?         @db.VarChar(60)
+  actorId        String?
+  actorName      String?         @db.VarChar(120)
+  description    String          @db.VarChar(300)
+  createdAt      DateTime        @default(now())
+
+  @@index([lotId, createdAt])
+  @@index([shipmentId])
 }

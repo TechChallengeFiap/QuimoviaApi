@@ -26,6 +26,10 @@ import { LogoutUseCase } from '@/modules/user/application/use-cases/auth/logout.
 import type { AuthenticatedSession } from '@/modules/user/application/use-cases/auth/validate-session.use-case.js';
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum.js';
 import { AuthGuard } from '@/modules/user/infrastructure/auth/auth.guard.js';
+import {
+  AllowAnyRole,
+  Public,
+} from '@/modules/user/infrastructure/auth/access-policy.decorator.js';
 import { CurrentSession } from '@/modules/user/infrastructure/auth/current-session.decorator.js';
 import { ApiRequiresAuthentication } from '@/shared/presentation/decorators/api-requires-authentication.decorator.js';
 import { DomainExceptionFilter } from '@/shared/presentation/filters/domain-exception.filter.js';
@@ -55,6 +59,7 @@ export class AuthController {
   ) {}
 
   @Post('login')
+  @Public()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Autentica o usuário e inicia uma sessão',
@@ -106,6 +111,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @AllowAnyRole()
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(AuthGuard)
   @ApiOperation({

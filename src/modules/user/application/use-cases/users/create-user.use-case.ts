@@ -17,6 +17,8 @@ import {
 export interface CreateUserInput {
   name: string;
   email: string;
+  /** Login de acesso das rotas do edital; ausente mantém o acesso só por e-mail. */
+  login?: string | null;
   password: string;
   role: UserRole;
   status?: UserStatus;
@@ -68,8 +70,15 @@ export class CreateUserUseCase {
         );
       }
 
+      const login = input.login?.trim().toLowerCase() || null;
+
+      if (login) {
+        await this.ensureLoginIsFree(login, existing?.id);
+      }
+
       const data = {
         name: input.name,
+        login,
         passwordHash: await this.passwordHasher.hash(input.password),
         role: input.role,
         status: input.status,
@@ -107,6 +116,23 @@ export class CreateUserUseCase {
         error instanceof Error ? error.stack : undefined,
       );
       throw error;
+    }
+  }
+
+  /**
+   * O login identifica quem entra na API, então não pode se repetir nem com um
+   * cadastro excluído: o excluído continua dono do login dele.
+   */
+  private async ensureLoginIsFree(
+    login: string,
+    reregisteredUserId?: string,
+  ): Promise<void> {
+    const owner = await this.users.findByLoginIncludingDeleted(login);
+
+    if (owner && owner.id !== reregisteredUserId) {
+      throw new ConflictError(
+        `Já existe um usuário cadastrado com o login "${login}".`,
+      );
     }
   }
 

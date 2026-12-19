@@ -1,9 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
   IsEnum,
   IsOptional,
   IsString,
+  Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 import { UserRole } from '@/modules/user/domain/enums/user-role.enum.js';
@@ -28,6 +30,24 @@ export class CreateUserDto {
   })
   @IsEmail()
   email!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'Login de acesso, único no sistema; quando omitido, o usuário entra apenas por e-mail',
+    minLength: 3,
+    maxLength: 60,
+    example: 'maria.silva',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(60)
+  @Matches(/^[a-zA-Z0-9._-]+$/, {
+    message:
+      'login deve conter apenas letras, números, ponto, hífen e sublinhado',
+  })
+  login?: string;
 
   @ApiProperty({
     type: String,
