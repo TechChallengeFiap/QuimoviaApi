@@ -66,5 +66,8 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.2",
     "typescript-transform-paths": "^4.0.0"
+  },
+  "overrides": {
+    "es-toolkit": "^1.53.1"
   }
 }
