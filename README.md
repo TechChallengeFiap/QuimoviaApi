@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Sistema de Gestão, Conformidade e Rastreabilidade de Cargas Químicas Portuárias</strong><br />
-  <em>Pós-Graduação em Full Stack Development — FIAP (Tech Challenge - Fase 2)</em>
+  <em>Pós-Graduação em Full Stack Development — FIAP (Tech Challenge - Fases 2 e 3)</em>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 - [1. Sobre o projeto](#1-sobre-o-projeto)
 - [2. Fluxo principal](#2-fluxo-principal)
 - [3. Objetivos](#3-objetivos)
-- [4. Escopo da Fase 2](#4-escopo-da-fase-2)
+- [4. Escopo das Fases 2 e 3](#4-escopo-das-fases-2-e-3)
 - [5. Arquitetura e organização](#5-arquitetura-e-organização)
 - [6. Tecnologias utilizadas](#6-tecnologias-utilizadas)
 - [7. Modelagem e persistência de dados](#7-modelagem-e-persistência-de-dados)
@@ -51,18 +51,19 @@ O **Quimovia** é um sistema de gestão de cargas químicas em um contexto portu
 
 O controle manual dessas informações dificulta a identificação de pendências, a atribuição de responsabilidades e a consulta ao histórico das cargas. A API organiza esses registros e aplica regras para controlar a liberação, o bloqueio e a movimentação.
 
-O projeto é desenvolvido para o Tech Challenge da pós-graduação em Full Stack Development da FIAP. Nesta Fase 2, o foco é a implementação do backend a partir da [modelagem e da arquitetura definidas na Fase 1](https://github.com/TechChallengeFiap/Quimovia).
+O projeto é desenvolvido para o Tech Challenge da pós-graduação em Full Stack Development da FIAP. O backend nasceu na Fase 2, a partir da [modelagem e da arquitetura definidas na Fase 1](https://github.com/TechChallengeFiap/Quimovia). Na Fase 3, recebeu as rotas de administradores, operadores e despachantes e passou a exigir autenticação. A interface web está no repositório [QuimoviaFront](https://github.com/TechChallengeFiap/QuimoviaFront).
 
 ## 2. Fluxo principal
 
 O processo começa no cadastro dos produtos e acompanha a carga até sua movimentação e finalização:
 
-1. Cadastrar os produtos químicos e seus documentos.
-2. Registrar uma carga vinculada a um produto químico, informando a quantidade e o responsável técnico.
-3. Cadastrar a documentação da carga.
-4. Registrar as inspeções e seus resultados.
-5. Atualizar o status da carga para liberação, bloqueio ou cancelamento, conforme as regras de negócio.
-6. Registrar a movimentação e a finalização das cargas liberadas.
+1. Autenticar-se com um perfil que permita a operação.
+2. Cadastrar os produtos químicos e seus documentos.
+3. Registrar uma carga vinculada a um produto químico, informando a quantidade e o responsável técnico.
+4. Cadastrar a documentação da carga.
+5. Registrar as inspeções e seus resultados.
+6. Atualizar o status da carga para liberação, bloqueio ou cancelamento, conforme as regras de negócio.
+7. Registrar a movimentação e a finalização das cargas liberadas.
 
 ## 3. Objetivos
 
@@ -70,9 +71,11 @@ O projeto tem como objetivo centralizar as informações de produtos e cargas qu
 
 A API deve oferecer documentação clara e uma estrutura que facilite testes, manutenção e evolução.
 
-## 4. Escopo da Fase 2
+## 4. Escopo das Fases 2 e 3
 
-Esta fase entrega a primeira API REST do projeto, com persistência de dados, regras de negócio e gerenciamento de usuários, perfis e sessões. A aplicação inclui registros de auditoria para acompanhar as ações realizadas.
+### 4.1. Fase 2
+
+A Fase 2 entregou a primeira API REST do projeto, com persistência de dados, regras de negócio e gerenciamento de usuários, perfis e sessões. A aplicação inclui registros de auditoria para acompanhar as ações realizadas.
 
 A entrega reúne:
 
@@ -80,6 +83,32 @@ A entrega reúne:
 - testes automatizados dos principais fluxos;
 - ambiente de execução com API e banco em containers;
 - automação da validação, compilação e execução dos testes.
+
+### 4.2. O que já existia e o que foi feito na Fase 3
+
+| Área              | Já existia (Fase 2)                                          | Desenvolvido na Fase 3                                                                                      |
+| ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Autenticação      | `POST /auth/login` por e-mail, `POST /auth/logout` e sessões | Campo `login`, `POST /operadores/autenticacao` e `POST /despachantes/autenticacao`                          |
+| Autorização       | Perfis de usuário, exigidos apenas em parte das rotas        | Todas as rotas protegidas, exceto as três de autenticação; alterações restritas a operador e administrador  |
+| Usuários          | CRUD em `/users`                                             | Rotas `/administradores`, `/operadores` e `/despachantes`, com paginação; filtro por login nas duas últimas |
+| Administrador     | Criação por seed                                             | Seed documentado, com a senha obrigatória no `.env` e sem credencial fixa no Compose                        |
+| Produtos químicos | Cadastro, edição, status e documentos                        | Sem mudança de regra; rotas protegidas                                                                      |
+| Lotes             | Cadastro e transições de status                              | Unidade, saldo, reserva pela carga e histórico de movimentações                                             |
+| Cargas químicas   | Registro, regras de liberação e transições de status         | Vínculo com o lote e `GET /chemical-shipment/:id/status-history`                                            |
+| Integração        | Docker com API e banco                                       | CORS configurável e execução integrada com o front                                                          |
+| Testes            | Unitários e E2E                                              | Autorização em todas as rotas, sessão vencida e senha fora das respostas                                    |
+
+As regras de negócio e as transições de status da Fase 2 continuam valendo.
+
+### 4.3. Perfis de acesso
+
+| Perfil            | O que pode fazer                                                                |
+| ----------------- | ------------------------------------------------------------------------------- |
+| **Administrador** | Acessa todas as operações e é o único que gerencia administradores e operadores |
+| **Operador**      | Mantém produtos e lotes, registra cargas, altera status e gerencia despachantes |
+| **Despachante**   | Consulta produtos, cargas e status, sem alterar dados da operação               |
+
+Sem um token válido, a API responde `401`. Com um perfil sem permissão, responde `403`. A matriz completa está em [Perfis e permissões](./docs/arquitetura/03-perfis-e-permissoes.md).
 
 ## 5. Arquitetura e organização
 
@@ -261,19 +290,35 @@ O edital não tem rota de cadastro de administrador, então o primeiro é criado
 
 Com a aplicação em execução, acesse o [Swagger](http://localhost:3000/api), que apresenta os parâmetros, exemplos de requisição e resposta e códigos de erro. A porta padrão da API é `3000`, configurável por `PORT`.
 
-Para usar as rotas protegidas, faça login em `POST /auth/login` com as credenciais do administrador definidas no `.env` e informe o `accessToken` em **Authorize**. A sessão permanece válida até expirar ou ser encerrada.
+Toda rota exige o token de acesso, menos as três de autenticação: `POST /auth/login`, `POST /operadores/autenticacao` e `POST /despachantes/autenticacao`. Para começar, faça login em `POST /auth/login` com as credenciais do administrador definidas no `.env` e informe o `accessToken` em **Authorize**. A sessão permanece válida até expirar ou ser encerrada.
 
-| Recurso                 | Rotas principais                                                                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Autenticação            | `POST /auth/login` e `POST /auth/logout`.                                                                                                                            |
-| Produtos químicos       | `POST`, `GET` em `/chemical-products`; `GET`, `PATCH`, `DELETE` em `/:id`; `POST /:id/activate`, `/:id/deactivate`, `/:id/block` e `/:id/restore`.                   |
-| Documentos do produto   | `POST`, `GET` em `/chemical-products/:id/documents`; `GET`, `PATCH`, `DELETE` em `/:documentId`.                                                                     |
+| Recurso                 | Rotas principais                                                                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autenticação            | `POST /auth/login`, `POST /operadores/autenticacao`, `POST /despachantes/autenticacao` e `POST /auth/logout`.                                                                                        |
+| Produtos químicos       | `POST`, `GET` em `/chemical-products`; `GET`, `PATCH`, `DELETE` em `/:id`; `POST /:id/activate`, `/:id/deactivate`, `/:id/block` e `/:id/restore`.                                                   |
+| Documentos do produto   | `POST`, `GET` em `/chemical-products/:id/documents`; `GET`, `PATCH`, `DELETE` em `/:documentId`.                                                                                                     |
 | Lotes do produto        | `POST`, `GET` em `/chemical-products/:productId/lots`; `GET`, `PATCH` em `/:lotId`; `GET /:lotId/movements` (histórico); ações de inspeção, reserva, armazenamento, liberação e descarte via `POST`. |
-| Cargas químicas         | `POST`, `GET` em `/chemical-shipment`; `GET`, `PATCH`, `DELETE` em `/:id`; `PATCH /:id/status`, `/:id/release`, `/:id/block`, `/:id/cancel`; `GET /:id/transitions`. |
-| Inspeções               | `POST`, `GET` em `/inspections`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                                 |
-| Documentação das cargas | `POST`, `GET` em `/shipment-documents`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                          |
-| Usuários                | `POST`, `GET` em `/users`; `GET`, `PATCH`, `DELETE` em `/:id`; `POST /shippers` e `PATCH /:id/role`.                                                                 |
-| Auditoria               | `GET /logs/users`, `/logs/chemical-products`, `/logs/chemical-shipments`, `/logs/inspections` e `/logs/shipment-documents`.                                          |
+| Cargas químicas         | `POST`, `GET` em `/chemical-shipment`; `GET`, `PATCH`, `DELETE` em `/:id`; `PATCH /:id/status`, `/:id/release`, `/:id/block`, `/:id/cancel`; `GET /:id/transitions` e `/:id/status-history`.         |
+| Inspeções               | `POST`, `GET` em `/inspections`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                                                                 |
+| Documentação das cargas | `POST`, `GET` em `/shipment-documents`; `GET`, `PATCH`, `DELETE` em `/:id`.                                                                                                                          |
+| Administradores         | `GET` em `/administradores`; `PUT`, `DELETE` em `/:id`.                                                                                                                                              |
+| Operadores              | `POST`, `GET` em `/operadores`; `PUT`, `DELETE` em `/:id`.                                                                                                                                           |
+| Despachantes            | `POST`, `GET` em `/despachantes`; `PUT`, `DELETE` em `/:id`.                                                                                                                                         |
+| Usuários                | `POST`, `GET` em `/users`; `GET`, `PATCH`, `DELETE` em `/:id`; `POST /shippers` e `PATCH /:id/role`.                                                                                                 |
+| Auditoria               | `GET /logs/users`, `/logs/chemical-products`, `/logs/chemical-shipments`, `/logs/inspections` e `/logs/shipment-documents`.                                                                          |
+
+As rotas da Fase 3 usam campos em português. Exemplo de corpo para `POST /operadores` e `POST /despachantes`:
+
+```json
+{
+  "nome": "Maria Silva",
+  "email": "maria.silva@quimovia.com",
+  "login": "maria.silva",
+  "senha": "S3nhaForte!"
+}
+```
+
+As listagens aceitam `pagina` e `limite`; operadores e despachantes também podem ser filtrados por `login`. A senha é armazenada com hash e nunca aparece nas respostas.
 
 A documentação das cargas aceita um responsável técnico opcional (`responsibleUserId`), cuja existência é validada pela aplicação. As respostas incluem seu identificador e o resumo `responsibleUser` com nome e ID. Omitir o campo na atualização preserva o vínculo; se o usuário não estiver mais disponível, o resumo retorna `null` e o identificador histórico permanece.
 
@@ -313,7 +358,7 @@ A liberação exige documentação vinculada à carga, não marcada como `NON_CO
 
 ## 10. Qualidade de software e testes
 
-A suíte abrange domínio, casos de uso, repositórios, tratamento de erros e rotas HTTP. Os cenários incluem cadastro de produtos e cargas, validações de entrada, transições de status, liberação documental, autenticação e permissões. Os testes HTTP utilizam dependências substituídas.
+A suíte abrange domínio, casos de uso, repositórios, tratamento de erros e rotas HTTP. Os cenários incluem cadastro de produtos e cargas, validações de entrada, transições de status, liberação documental, autenticação, sessão vencida e permissão por perfil em todas as rotas. Os testes HTTP utilizam dependências substituídas.
 
 ```bash
 # Testes unitários
@@ -347,5 +392,5 @@ O fluxo em [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) executa inst
 ---
 
 <p align="center">
-  <sub>Quimovia API • FIAP Pós Tech • Tech Challenge Fase 2</sub>
+  <sub>Quimovia API • FIAP Pós Tech • Tech Challenge Fases 2 e 3</sub>
 </p>
