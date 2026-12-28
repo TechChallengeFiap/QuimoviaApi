@@ -110,9 +110,21 @@ Formato padrão dos erros de acesso:
 - `GET /chemical-products/:id` — Consulta um produto.
 - `PATCH /chemical-products/:id` — Atualiza dados cadastrais.
 - `PATCH /chemical-products/:id/status` — Altera o status, incluindo ativação e inativação. Somente produtos `ACTIVE` podem ser usados em novas cargas.
-- `DELETE /chemical-products/:id` — Solicita a remoção do produto; para inativar sem excluir, utilize a rota de status.
+- `DELETE /chemical-products/:id` — Solicita a remoção do produto; para inativar sem excluir, utilize a rota de status ou `/deactivate`.
+- `POST /chemical-products/:id/activate`, `/deactivate`, `/block` e `/restore` — Ativa, inativa, bloqueia ou restaura um produto excluído.
 
 Os documentos do produto são gerenciados em `/chemical-products/:id/documents`, com `POST` e `GET` na coleção e `GET`, `PATCH` e `DELETE` em `/:documentId`. Esses documentos são distintos da documentação da carga usada na liberação.
+
+## Lotes do produto (`/chemical-products/:productId/lots`)
+
+Cada lote tem unidade e saldo: recebido, reservado, expedido e disponível. Registrar uma carga com `lotId` reserva a quantidade; colocá-la em movimentação registra a saída; cancelar ou excluir a carga devolve a quantidade ao lote.
+
+- `POST /chemical-products/:productId/lots` — Registra o recebimento de um lote.
+- `GET /chemical-products/:productId/lots` — Lista os lotes do produto, com paginação e filtro por status.
+- `GET /chemical-products/:productId/lots/:lotId` — Consulta um lote.
+- `GET /chemical-products/:productId/lots/:lotId/movements` — Histórico de movimentações, do mais recente ao mais antigo.
+- `PATCH /chemical-products/:productId/lots/:lotId` — Corrige os dados do lote durante a conferência.
+- `POST /chemical-products/:productId/lots/:lotId/<ação>` — Muda o status. Ações: `start-inspection`, `approve`, `reserve`, `cancel-reservation`, `store`, `withdraw-from-storage`, `quarantine`, `release-from-quarantine`, `release`, `expire` e `dispose`.
 
 ## Cargas químicas (`/chemical-shipment`)
 
